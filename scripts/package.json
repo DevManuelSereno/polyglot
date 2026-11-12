@@ -1,0 +1,27 @@
+{
+  "name": "polyglot-scripts",
+  "version": "1.6.0",
+  "description": "Polyglot i18n skill utility scripts",
+  "type": "commonjs",
+  "scripts": {
+    "detect": "node detect-conventions.js",
+    "detect:quick": "node detect-conventions.js --quick",
+    "validate": "node validate-keys.js",
+    "pending": "node pending-report.js",
+    "test": "node --test test/"
+  },
+  "keywords": [
+    "i18n",
+    "internationalization",
+    "localization",
+    "translation"
+  ],
+  "author": "Manuel Sereno",
+  "license": "MIT",
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

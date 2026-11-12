@@ -1,0 +1,72 @@
+# Changelog
+
+All notable changes to this project are documented here. Commit messages follow
+[Conventional Commits](https://www.conventionalcommits.org/).
+
+## Unreleased
+
+### Removed
+
+* **remote catalogs:** the remote catalog guide (`remote.md`), the example loader (`examples/remote-catalog`) and `remote-check.js` are gone. Polyglot keeps detecting remote storage and validating the local copy of the files you publish (`local-mirror`); publishing and runtime loading stay with the user
+* **ci:** the GitHub Actions workflows and the release-please setup. Run the checks locally: `node --test scripts/test/`, `python -m pytest scripts/test_translate.py`
+
+### Documentation
+
+* README and examples use neutral sample domains (orders, invoices, contacts)
+
+## 1.6.0 (2026-11-04)
+
+### Features
+
+* **detection:** `--target` samples the target first (App Router paths included); locales in locale and module folders; storage from the runtime loader (`local`, `remote`, `remote-mirror`); namespace depth and casing; translators passed to factories; `createXSchema(t)` and fixed messages
+* **validation:** `validate-keys.js` rewritten — every layout, translator variables, template keys, translators passed across files, dynamic keys; ICU arguments by name; `--namespace`, `--param`, `--changed`; the Stop hook blocks only on errors in changed files
+* **remote catalogs:** `remote.md`, an example loader (`examples/remote-catalog`), `remote-check.js` (what to republish, moved keys, remote vs mirror) — removed in Unreleased
+* **migrate:** `migrate.md` checklist and rules — file origin, labels passed by prop, validation messages that reach the screen, `toFixed` and fixed locales, date inputs, library locale codes, shared components; a new key keeps the original text
+* **patterns:** `useFormatter` time-zone prerequisite, zero in ICU plurals per locale, date inputs (`examples/date-input`), explicit locale import maps
+* **translate:** Claude translates by default; `pending-report.js`; review of existing translations; `translate.py` optional
+* a conventions file counts as confirmed: no confirmation round-trip and no subagent
+* Node tests with fixtures; Node ≥ 18
+
+## 1.5.0 (June 2026)
+
+### Features
+
+* **translate:** Python translation tool (`scripts/translate.py`) for generating locale translations
+* multi-backend support: Google (free), DeepL (API key), ChatGPT (API key)
+* automatic `{variable}` preservation across translations
+* batch translation for performance with large files
+* draft marking for review workflows and dry-run mode for previewing changes
+* automatic validation with `validate-keys.js`
+* `translate` mode in the skill routing
+* test suite (`scripts/test_translate.py`), `uv` support and wrapper scripts (`translate.sh`, `translate.bat`)
+
+## 1.4.0 (2026-06-16)
+
+### Features
+
+* **detection:** auto-detect project i18n conventions (`detect-conventions.js`): namespace, hook usage, sub-components, storage, schemas and key naming
+* 3-level detection: fast scan → convention detection → user overrides
+* always asks the user to validate detected conventions before applying them
+* Windows, macOS and Linux compatible (pure Node.js)
+* manual override and `skip-discovery` through `.claude/polyglot-conventions.md`
+* sub-component translation patterns (prop drilling, context)
+* Zod schema i18n patterns (factory functions)
+* `${CLAUDE_SKILL_DIR}` for cross-platform path resolution
+
+## 1.3.0 (2026-06-13)
+
+### Features
+
+* **compatibility:** Kimi, Qwen, Llama, Mistral, DeepSeek and Yi
+* model-specific optimization notes
+* fallback for the `${CLAUDE_SKILL_DIR}` variable
+* hook support documentation per LLM
+
+## Earlier versions (June 2026)
+
+### Features
+
+* initial i18n migration skill for Claude Code, with the `i18n-analyzer` subagent
+* migration and setup unified into one skill (Create and Migrate modes)
+* Refactor mode: rename keys and namespaces with impact analysis
+* `validate-keys.js` detects orphaned references
