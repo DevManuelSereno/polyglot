@@ -1,7 +1,7 @@
 /**
  * Tests for the Node scripts, run against the fixtures:
  *   local-flat     messages/<locale>.json, an unused remote helper (must stay "local")
- *   remote-mirror  App Router target, bucket loader, module-per-file mirror, legacy locale folder
+ *   remote-loader  App Router target, a loader that fetches from a bucket, locale folders
  *
  * Run: node --test scripts/test/
  */
@@ -49,43 +49,40 @@ test('quick: flat layout, unused remote helper stays local', () => {
   assert.equal(r.storage, 'local');
 });
 
-test('quick: locale folders and module folders, remote with a mirror', () => {
-  const r = json('detect-conventions.js', ['--quick'], 'remote-mirror');
+test('quick: locale folders, remote loader', () => {
+  const r = json('detect-conventions.js', ['--quick'], 'remote-loader');
   assert.deepEqual(r.locales, ['en-us', 'pt-br']);
-  assert.equal(r.storage, 'remote-mirror');
+  assert.equal(r.storage, 'remote');
   assert.equal(r.provider, 'gcs');
-  assert.ok(r.layouts.some(l => l.startsWith('module-dir:messages/features')));
   assert.ok(r.layouts.some(l => l.startsWith('locale-dir:messages')));
 });
 
 test('target: App Router path taken literally, mangled path resolved by suffix', () => {
-  const exact = json('detect-conventions.js', ['--quick', '--target', 'src/app/[locale]/(dashboard)/orders'], 'remote-mirror');
+  const exact = json('detect-conventions.js', ['--quick', '--target', 'src/app/[locale]/(dashboard)/orders'], 'remote-loader');
   assert.equal(exact.target.resolved, 'exact');
-  const mangled = json('detect-conventions.js', ['--quick', '/orders'], 'remote-mirror');
+  const mangled = json('detect-conventions.js', ['--quick', '/orders'], 'remote-loader');
   assert.equal(mangled.target.path, path.join('src', 'app', '[locale]', '(dashboard)', 'orders'));
 });
 
 test('deep: namespaces, translators received, schema factories and fixed messages', () => {
-  const r = json('detect-conventions.js', ['--target', 'src/app/[locale]/(dashboard)/orders'], 'remote-mirror');
+  const r = json('detect-conventions.js', ['--target', 'src/app/[locale]/(dashboard)/orders'], 'remote-loader');
   const c = r.conventions;
   assert.equal(c.namespace.rootCasing, 'PascalCase');
   assert.equal(c.namespace.casing, 'camelCase');
   assert.ok(c.hookUsage.stats.receivesT >= 1);
   assert.deepEqual(c.schemas.factories, ['createOrderSchema']);
   assert.equal(c.schemas.stats.fixedMessages, 1);
-  assert.equal(c.storage.localMirror, path.join('messages', 'features'));
-  assert.equal(c.keyNaming.fileRoot, 'namespace');
 });
 
 // validate-keys.js
 
 test('validate: every layout read, passed translators and template keys count as usage', () => {
-  const r = run('validate-keys.js', [], path.join(FIXTURES, 'remote-mirror'));
+  const r = run('validate-keys.js', [], path.join(FIXTURES, 'remote-loader'));
   assert.equal(r.code, 2, r.out); // orphans only
   assert.match(r.out, /Locales: en-us, pt-br \| Files: 6/);
   assert.doesNotMatch(r.out, /ERRORS/);
   assert.doesNotMatch(r.out, /OrdersPage\.(Table|status|Form)/); // tColumns, status.${s}, schema t
-  assert.match(r.out, /Orphan: "Common\.save"/);
+  assert.match(r.out, /Orphan: "common\.Common\.save"/);
 });
 
 test('validate: flat layout with a directory argument', () => {
@@ -94,25 +91,25 @@ test('validate: flat layout with a directory argument', () => {
 });
 
 test('validate --hook: only changed files, errors only, exit 2', () => {
-  const dir = gitCopy('remote-mirror');
+  const dir = gitCopy('remote-loader');
   assert.equal(run('validate-keys.js', ['--hook'], dir).code, 0);
-  edit(path.join(dir, 'messages/features/orders/pt-br.json'), d => { d.OrdersPage.extra = 'x'; });
+  edit(path.join(dir, 'messages/pt-br/orders.json'), d => { d.OrdersPage.extra = 'x'; });
   const r = run('validate-keys.js', ['--hook'], dir);
   assert.equal(r.code, 2);
   assert.match(r.out, /en-us: Missing key "OrdersPage\.extra"/);
 });
 
 test('validate: ICU arguments compared by name', () => {
-  const dir = gitCopy('remote-mirror');
-  edit(path.join(dir, 'messages/features/orders/en-us.json'), d => { d.OrdersPage.Form.validation.quantity = 'At most {limit}'; });
+  const dir = gitCopy('remote-loader');
+  edit(path.join(dir, 'messages/en-us/orders.json'), d => { d.OrdersPage.Form.validation.quantity = 'At most {limit}'; });
   assert.match(run('validate-keys.js', [], dir).out, /ICU arguments differ/);
 });
 
 // pending-report.js
 
 test('pending-report: identical, missing, and variable mismatches', () => {
-  const dir = gitCopy('remote-mirror');
-  edit(path.join(dir, 'messages/features/orders/en-us.json'), d => {
+  const dir = gitCopy('remote-loader');
+  edit(path.join(dir, 'messages/en-us/orders.json'), d => {
     d.OrdersPage.title = 'Pedidos';
     delete d.OrdersPage.status.closed;
     d.OrdersPage.Form.validation.quantity = 'At most {limit}';

@@ -97,7 +97,7 @@ Or just ask naturally: *"Add i18n to my app"*, *"Migrate strings in Settings.tsx
 - Walks an 8-point checklist on the target and the shared components it imports: hardcoded text, where each file came from (copies of other projects), labels passed by prop, validation messages, numbers and dates, date inputs, locale codes passed to libraries ([migrate.md](migrate.md))
 - Replaces with `t()` calls following existing patterns; new keys carry the original text
 - Turns schemas into `createXSchema(t)` factories only for messages that reach the screen
-- Updates translation files (or the local mirror of a remote catalog) and tests that mock the i18n library
+- Updates translation files and tests that mock the i18n library
 - Validates automatically
 
 ### Refactor mode (rename keys/namespaces)
@@ -115,14 +115,14 @@ Or just ask naturally: *"Add i18n to my app"*, *"Migrate strings in Settings.tsx
 - Optional: bulk machine translation with `translate.py` (Google, DeepL, ChatGPT)
 
 ### Remote storage (bucket/CDN/TMS)
-- Detects that translations are loaded at runtime (bucket, CDN, TMS) and, with `local-mirror` set in `.claude/polyglot-conventions.md`, validates the local copy before you publish
+- Detects that translations are loaded at runtime (bucket, CDN, TMS) and generates the JSON for you to publish; local translation files, if any, are validated like any other
 - Lists the changed files to publish; it never uploads
 
 ### Convention Detection
 - Samples the target first (App Router paths with `[locale]` and `(group)` included)
-- Finds locales in `messages/en.json`, `messages/en/*.json` and `messages/features/<module>/en.json`
+- Finds locales in `messages/en.json` and `messages/en/*.json`
 - Detects namespace depth and casing, translators passed to column/schema factories, `createXSchema(t)` factories and schemas with fixed messages
-- Detects storage from the runtime loader: local, remote, or remote with a local mirror
+- Detects storage from the runtime loader: local or remote
 - Asks for validation once; a `.claude/polyglot-conventions.md` counts as confirmed (no question, no subagent)
 
 ## What it does NOT do
@@ -287,7 +287,7 @@ This skill is designed to work effectively across different LLM architectures:
 - Detailed impact analysis for refactor mode
 
 **Efficient Models** (Qwen, Llama, Mistral):
-- Concise SKILL.md (301 lines) with details in supporting files
+- Concise SKILL.md (299 lines) with details in supporting files
 - Clear phase-based workflow for step-by-step execution
 - Structured output format for consistent responses
 
@@ -366,7 +366,7 @@ No tool-specific dependencies. The validation script is plain Node.js.
 
 **Keys reported as orphans but used** — Usage through a variable (`t(MAP[id])`) is listed as dynamic, not orphan. A translator the script cannot follow: `validate-keys.js --param tColumns=Page.Table.Columns`.
 
-**Remote storage and nothing validated** — Set `local-mirror` in `.claude/polyglot-conventions.md` to validate the files you prepare for upload.
+**Remote storage and nothing validated** — With remote storage and no local translation files there is nothing local to check; point `validate-keys.js` at the folder with the JSON you prepare for upload.
 
 **Large files (20+ strings)** — Proposes batching by section, asks for scope confirmation.
 
@@ -375,9 +375,9 @@ No tool-specific dependencies. The validation script is plain Node.js.
 Full history in [CHANGELOG.md](CHANGELOG.md).
 
 ### v1.6.0 — Detection and validation (November 2026)
-- **Detection**: `--target` (App Router paths, mangled ones resolved by suffix), locales in locale folders and module folders, storage from the runtime loader (`remote-mirror`), namespace depth and casing, translators passed to factories, `createXSchema(t)` and fixed messages
+- **Detection**: `--target` (App Router paths, mangled ones resolved by suffix), locales in locale folders, storage from the runtime loader (`local`, `remote`), namespace depth and casing, translators passed to factories, `createXSchema(t)` and fixed messages
 - **Validation** rewritten: every layout, follows translator variables, template keys, translators passed across files, dynamic keys; ICU arguments by name; `--namespace`, `--param`, `--changed`; Stop hook only blocks on errors in changed files
-- **Remote storage**: `remote-mirror` detection and validation of the local copy before publishing
+- **Remote storage**: detected from the runtime loader; the user publishes
 - **Migrate**: `migrate.md` checklist and rules — file origin, labels by prop, validation messages that reach the screen, `toFixed`/fixed locales, date inputs, library locale codes, shared components; new keys keep the original text
 - **Patterns**: `useFormatter` time-zone prerequisite, zero in ICU plurals per locale, date inputs, explicit locale import maps
 - **Translate**: Claude translates by default; `pending-report.js`; review of existing translations; `translate.py` optional

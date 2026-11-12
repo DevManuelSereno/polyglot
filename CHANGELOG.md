@@ -7,8 +7,12 @@ All notable changes to this project are documented here. Commit messages follow
 
 ### Removed
 
-* **remote catalogs:** the remote catalog guide (`remote.md`), the example loader (`examples/remote-catalog`) and `remote-check.js` are gone. Polyglot keeps detecting remote storage and validating the local copy of the files you publish (`local-mirror`); publishing and runtime loading stay with the user
+* **remote catalogs:** the remote catalog guide (`remote.md`), the example loader (`examples/remote-catalog`) and `remote-check.js` are gone. Polyglot keeps detecting remote storage; publishing and runtime loading stay with the user
 * **ci:** the GitHub Actions workflows and the release-please setup. Run the checks locally: `node --test scripts/test/`, `python -m pytest scripts/test_translate.py`
+
+### Changed
+
+* **storage:** the `remote-mirror` type, the `module-dir` layout (`messages/features/<module>/<locale>.json`) and the `local-mirror` option are gone. Storage is `local` or `remote`; local layouts are `flat` and `locale-dir`
 
 ### Documentation
 
@@ -18,7 +22,7 @@ All notable changes to this project are documented here. Commit messages follow
 
 ### Features
 
-* **detection:** `--target` samples the target first (App Router paths included); locales in locale and module folders; storage from the runtime loader (`local`, `remote`, `remote-mirror`); namespace depth and casing; translators passed to factories; `createXSchema(t)` and fixed messages
+* **detection:** `--target` samples the target first (App Router paths included); locales in locale folders; storage from the runtime loader (`local`, `remote`); namespace depth and casing; translators passed to factories; `createXSchema(t)` and fixed messages
 * **validation:** `validate-keys.js` rewritten — every layout, translator variables, template keys, translators passed across files, dynamic keys; ICU arguments by name; `--namespace`, `--param`, `--changed`; the Stop hook blocks only on errors in changed files
 * **remote catalogs:** `remote.md`, an example loader (`examples/remote-catalog`), `remote-check.js` (what to republish, moved keys, remote vs mirror) — removed in Unreleased
 * **migrate:** `migrate.md` checklist and rules — file origin, labels passed by prop, validation messages that reach the screen, `toFixed` and fixed locales, date inputs, library locale codes, shared components; a new key keeps the original text

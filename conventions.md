@@ -37,25 +37,6 @@ skip-discovery: true
 ---
 ```
 
-### Example: Next.js + next-intl + bucket with a local mirror
-
-The app fetches translations from a bucket; the repo keeps a local copy of those files (fallback and files prepared for upload). Validation runs on the copy.
-
-```yaml
----
-library: next-intl
-hook: useTranslations("Namespace")
-storage: remote
-remote-provider: gcs
-local-mirror: messages/features
-key-casing: camelCase
-namespace-pattern: Namespace.Section.key
-sub-components: direct
-locales: pt-br, en-us, es-es
-skip-discovery: true
----
-```
-
 ### Example: React + react-i18next + Local JSON
 
 ```yaml
@@ -90,14 +71,13 @@ skip-discovery: true
 ### Required Fields for Skip
 
 - `library` — which i18n library (next-intl, react-i18next, vue-i18n, etc.)
-- `storage` — `local` or `remote`; `remote` plus `local-mirror` means remote with a validated local mirror
+- `storage` — `local` or `remote`
 - `skip-discovery: true` — flag to skip Phase 1
 
 ### Optional Fields
 
 - `hook` — how translations are accessed (e.g., `useTranslations("namespace")`)
 - `remote-provider` — gcs, s3, crowdin, lokalise, phrase, etc.
-- `local-mirror` — folder with the local copy of the remote files (e.g. `messages/features`). Keeps validation on for remote storage
 - `key-casing` — camelCase, snake_case, kebab-case, PascalCase
 - `namespace-pattern` — flat, nested, module.section.key
 - `sub-components` — direct or prop-drilling

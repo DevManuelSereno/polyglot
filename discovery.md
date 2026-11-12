@@ -9,7 +9,7 @@ Detect the project's i18n stack and determine the appropriate mode.
 Quick detection of basic stack information:
 
 1. **Detect i18n Library** — search for imports and config files
-2. **Detect Translation Storage** — local, remote, or remote with a local mirror
+2. **Detect Translation Storage** — local or remote
 3. **Detect Locales** — from file and folder names, in any of the three layouts
 
 **Output**: Library, storage type, available locales
@@ -59,12 +59,10 @@ Search for imports and config files:
 
 Search for translation files:
 
-- **Local files**: `*.json`, `*.yaml`, `*.yml`, `*.po`, `*.properties` inside `locales`, `messages`, `i18n`, `lang`, `translations`, `public/locales` (also under `src/`), in three layouts:
+- **Local files**: `*.json`, `*.yaml`, `*.yml`, `*.po`, `*.properties` inside `locales`, `messages`, `i18n`, `lang`, `translations`, `public/locales` (also under `src/`), in two layouts:
   - `flat` — `messages/en.json`
   - `locale-dir` — `messages/en/common.json`
-  - `module-dir` — `messages/features/<module>/en.json`, with the namespace as the JSON root
 - **Remote**: the runtime loader (`getRequestConfig`, i18next backend, `createI18n`…) or a local module it imports fetches translations (bucket URL, TMS SDK). Unused files are ignored.
-- **Remote with local mirror** (`remote-mirror`): both. The local files are a fallback or the files prepared for upload; they are validated like local files.
 - **Nothing found**: ask user
 
 **Confidence**: High when a loader is found, Medium from files or config only
@@ -186,7 +184,7 @@ If any detection step fails:
 
 **Mode**: [create|migrate|refactor]
 **Library**: [name] (confidence: High/Medium/Low)
-**Storage**: [local/remote/remote-mirror] (confidence: High/Medium/Low)
+**Storage**: [local/remote] (confidence: High/Medium/Low)
 
 **Detected Conventions**:
 - Namespace: [pattern] (confidence: High/Medium/Low)

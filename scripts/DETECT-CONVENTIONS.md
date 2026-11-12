@@ -44,8 +44,7 @@ Runs automatically when the skill loads. Detects:
 - Translation files, their layout and locales:
   - `flat` — `messages/en.json`
   - `locale-dir` — `messages/en/common.json`
-  - `module-dir` — `messages/features/<module>/en.json` (namespace as the JSON root)
-- Storage type: `local`, `remote` or `remote-mirror` (see below)
+- Storage type: `local` or `remote` (see below)
 - The conventions file (`.claude/polyglot-conventions.md`) and whether it skips discovery
 
 Output: ~200 tokens
@@ -65,10 +64,9 @@ Only the files that load the catalog at runtime (`getRequestConfig`, i18next bac
 | Type | Meaning | Validation |
 |------|---------|------------|
 | `local` | Translation files bundled from the repo | Validate them |
-| `remote` | Fetched at runtime; nothing local | Nothing local to validate |
-| `remote-mirror` | Fetched at runtime, plus local files that mirror what is published | Validate the local mirror (`localMirror`) |
+| `remote` | Fetched at runtime | Local files, if any, are validated like any other |
 
-The conventions file overrides detection: `storage: remote` with `local-mirror: <dir>` means `remote-mirror`.
+The conventions file overrides detection (`storage: local` or `storage: remote`).
 
 Output: ~2k tokens
 

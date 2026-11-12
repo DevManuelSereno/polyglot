@@ -53,7 +53,7 @@ const variables = text => [...new Set([...String(text).matchAll(ICU_VAR)].map(m 
 const cell = text => String(text).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const rel = f => path.relative('.', f);
 
-// Group files by what they translate: same module (module-dir / locale-dir) or the locale file itself (flat)
+// Group files by what they translate: same file name (locale-dir) or the locale file itself (flat)
 const entries = findTranslationFiles(opt.dir ? [opt.dir] : undefined).filter(e => e.file.endsWith('.json'));
 const groups = new Map();
 for (const e of entries) {

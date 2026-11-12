@@ -8,7 +8,6 @@
  * Supported translation layouts (inside messages/, locales/, i18n/…):
  *   flat         messages/en.json, messages/pt-BR.json
  *   locale-dir   messages/en/common.json, messages/pt-br/page.json
- *   module-dir   messages/features/<module>/en.json (namespace as the JSON root)
  */
 
 const fs = require('fs');
@@ -59,8 +58,8 @@ function findSourceFiles(root = '.') {
 
 /**
  * Translation files with their locale and layout.
- * Returns [{ file, dir, locale, layout, module }] — `module` is the folder name
- * (module-dir) or the file name (locale-dir); null for flat files.
+ * Returns [{ file, dir, locale, layout, module }] — `module` is the file name
+ * (locale-dir); null for flat files.
  */
 function findTranslationFiles(dirs = TRANSLATION_DIRS) {
   const results = [];
@@ -74,9 +73,7 @@ function findTranslationFiles(dirs = TRANSLATION_DIRS) {
       const parent = path.basename(path.dirname(file));
       let entry = null;
       if (isLocaleCode(base)) {
-        entry = path.dirname(file) === path.normalize(dir)
-          ? { locale: base, layout: 'flat', module: null }
-          : { locale: base, layout: 'module-dir', module: parent };
+        if (path.dirname(file) === path.normalize(dir)) entry = { locale: base, layout: 'flat', module: null };
       } else if (isLocaleCode(parent)) {
         entry = { locale: parent, layout: 'locale-dir', module: base };
       }
@@ -93,7 +90,7 @@ function summarizeTranslationFiles(entries) {
   const locales = [...new Set(entries.map(e => e.locale))].sort();
   const layouts = {};
   for (const e of entries) {
-    const root = e.layout === 'module-dir' ? path.dirname(path.dirname(e.file)) : e.dir;
+    const root = e.dir;
     const key = `${e.layout}:${root}`;
     if (!layouts[key]) layouts[key] = { layout: e.layout, root, files: 0, modules: new Set() };
     layouts[key].files++;

@@ -10,7 +10,7 @@
  * Quick mode detects:
  *   1. i18n library in use
  *   2. Translation files, their layout and locales
- *   3. Storage: local, remote, or remote with a local mirror
+ *   3. Storage: local or remote
  *   4. The project's conventions file (.claude/polyglot-conventions.md)
  *
  * Deep mode additionally detects (sampling the target first):
@@ -249,8 +249,6 @@ function detectLibrary(i18nFiles) {
  * Storage type:
  *   local          translation files are bundled from the repo
  *   remote         the runtime loader fetches translations over the network
- *   remote-mirror  remote, plus local files in the repo (fallback or files
- *                  prepared for upload) — validate the local ones
  *   unknown
  * Only files that actually load the catalog (and what they import) count, so
  * an unused remote helper does not turn a local project into a remote one.
@@ -281,33 +279,24 @@ function detectStorage(sourceFiles, translationEntries, conventions) {
   }
   const remote = fetches || Boolean(provider);
   const hasLocal = translationEntries.length > 0;
-  let type = remote ? (hasLocal ? 'remote-mirror' : 'remote') : hasLocal ? 'local' : 'unknown';
+  let type = remote ? 'remote' : hasLocal ? 'local' : 'unknown';
   let source = 'detected';
 
   const fields = conventions ? conventions.fields : {};
   if (fields.storage) {
-    type = fields.storage === 'remote' && fields['local-mirror'] ? 'remote-mirror' : fields.storage;
+    type = fields.storage;
     provider = fields['remote-provider'] || provider;
     source = 'conventions-file';
   }
-  const mirror = fields['local-mirror'] || null;
   return {
     type,
     provider: provider || (remote ? 'http' : null),
-    localMirror: type === 'remote-mirror' ? mirror || pickMirror(translationEntries) : null,
     loaders: loaders.map(rel),
     evidence,
     source,
-    workflow: type === 'local' ? 'direct-file-edit' : type === 'remote-mirror' ? 'edit-local-mirror → validate → user publishes' : type === 'remote' ? 'generate-json → user uploads' : 'unknown',
+    workflow: type === 'local' ? 'direct-file-edit' : type === 'remote' ? 'generate-json → user uploads' : 'unknown',
     confidence: source === 'conventions-file' ? 'high' : type === 'unknown' ? 'low' : loaders.length ? 'high' : 'medium',
   };
-}
-
-/** The local folder that mirrors the remote files: the module-per-file layout when present. */
-function pickMirror(entries) {
-  const layouts = summarizeTranslationFiles(entries).layouts.sort((a, b) => b.files - a.files);
-  const moduleDir = layouts.find(l => l.layout === 'module-dir');
-  return (moduleDir || layouts[0] || {}).root || null;
 }
 
 function describeConventions(conventions) {
@@ -316,7 +305,6 @@ function describeConventions(conventions) {
     path: conventions.path,
     skipDiscovery: conventions.fields['skip-discovery'] === 'true',
     storage: conventions.fields.storage || null,
-    localMirror: conventions.fields['local-mirror'] || null,
   };
 }
 
@@ -488,11 +476,9 @@ function detectKeyNaming(entries) {
   }
   const leaf = dominant(leaves);
   const root = dominant(roots);
-  const namespaceRoot = sample.some(e => e.layout === 'module-dir') && root.value === 'PascalCase';
   return {
     casing: leaf.value,
     rootCasing: root.value,
-    fileRoot: namespaceRoot ? 'namespace' : 'keys',
     confidence: confidenceOf(leaf.rate),
     stats: leaf.counts,
   };
@@ -596,7 +582,6 @@ function formatDeepMarkdown(result) {
   const storage = c.storage;
   lines.push('## Storage');
   lines.push(`- Type: ${storage.type}${storage.provider ? ` (${storage.provider})` : ''} [${storage.source}]`);
-  if (storage.localMirror) lines.push(`- Local mirror (validated): ${storage.localMirror}`);
   if (storage.evidence.length) lines.push(`- Evidence: ${storage.evidence.join(', ')}`);
   lines.push(`- Workflow: ${storage.workflow}`);
   lines.push('');
@@ -611,7 +596,7 @@ function formatDeepMarkdown(result) {
   lines.push('');
   const naming = c.keyNaming;
   lines.push('## Key Naming (translation files)');
-  lines.push(`- Leaves: ${naming.casing}; roots: ${naming.rootCasing}${naming.fileRoot ? `; file root: ${naming.fileRoot}` : ''}`);
+  lines.push(`- Leaves: ${naming.casing}; roots: ${naming.rootCasing}`);
   lines.push(`- Confidence: ${naming.confidence}`);
   lines.push('');
   if (result.conventionsFile) lines.push(`Conventions file: ${result.conventionsFile.path}`, '');

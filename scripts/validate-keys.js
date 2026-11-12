@@ -339,7 +339,7 @@ function collectUsage(files, contents) {
 function validate() {
   const conventions = readConventionsFile();
   const fields = conventions ? conventions.fields : {};
-  const dirs = options.localesDir ? [options.localesDir] : fields['local-mirror'] ? [...new Set([fields['local-mirror'], ...TRANSLATION_DIRS])] : TRANSLATION_DIRS;
+  const dirs = options.localesDir ? [options.localesDir] : TRANSLATION_DIRS;
 
   if (options.localesDir && !fs.existsSync(options.localesDir)) {
     out(`Directory not found: ${options.localesDir}`);
@@ -347,8 +347,8 @@ function validate() {
   }
   const entries = findTranslationFiles(dirs).filter(e => !/\.(po|properties)$/.test(e.file));
   if (entries.length === 0) {
-    if (fields.storage === 'remote' && !fields['local-mirror']) {
-      out('Remote storage without a local mirror: nothing local to validate (set local-mirror in .claude/polyglot-conventions.md to validate the files you prepare for upload)');
+    if (fields.storage === 'remote') {
+      out('Remote storage and no local translation files: nothing local to validate');
       process.exit(0);
     }
     out(`No translation files found in ${dirs.filter(d => fs.existsSync(d)).join(', ') || 'the usual folders'}`);
@@ -450,7 +450,7 @@ function validate() {
   }
 
   // Report
-  const layouts = [...new Set(entries.map(e => `${e.layout}:${rel(e.layout === 'module-dir' ? path.dirname(path.dirname(e.file)) : e.dir)}`))];
+  const layouts = [...new Set(entries.map(e => `${e.layout}:${rel(e.dir)}`))];
   out(`\nValidation: ${layouts.join(', ')}`);
   out(`Locales: ${locales.join(', ')} | Files: ${entries.length} | Keys: ${allKeys.size} | Source files: ${files.length} (tests skipped)${options.namespaces.length ? ` | Namespace: ${options.namespaces.join(', ')}` : ''}${changed ? ` | Changed files only (${changed.size})` : ''}\n`);
 
