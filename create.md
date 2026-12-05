@@ -55,16 +55,72 @@ npm install i18next
 
 Create the i18n configuration file based on the library:
 
-### next-intl
+### next-intl (v4, App Router with locale in the URL)
+
+Check the installed versions first; the file names below assume Next.js 16 (`proxy.ts`; Next.js 15 and earlier call the same file `middleware.ts`). Without a `src/` folder, drop the `src/` prefix.
 
 ```ts
-// i18n.ts
-import { getRequestConfig } from 'next-intl/server';
+// src/i18n/routing.ts
+import { defineRouting } from 'next-intl/routing';
 
-export default getRequestConfig(async ({ locale }) => ({
-  messages: (await import(`./messages/${locale}.json`)).default,
-}));
+export const routing = defineRouting({
+  locales: ['en', 'pt'],
+  defaultLocale: 'en',
+});
 ```
+
+```ts
+// src/i18n/request.ts
+import { hasLocale } from 'next-intl';
+import { getRequestConfig } from 'next-intl/server';
+import { routing } from './routing';
+
+export default getRequestConfig(async ({ requestLocale }) => {
+  const requested = await requestLocale;
+  const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
+
+  return {
+    locale,
+    messages: (await import(`../../messages/${locale}.json`)).default,
+  };
+});
+```
+
+```ts
+// src/i18n/navigation.ts
+import { createNavigation } from 'next-intl/navigation';
+import { routing } from './routing';
+
+export const { Link, redirect, usePathname, useRouter, getPathname } = createNavigation(routing);
+```
+
+```ts
+// src/proxy.ts
+import createMiddleware from 'next-intl/middleware';
+import { routing } from './i18n/routing';
+
+export default createMiddleware(routing);
+
+export const config = {
+  // Skips API, internals, files with a dot and metadata routes that have no extension
+  matcher: '/((?!api|_next|_vercel|(?:opengraph-image|twitter-image|icon|apple-icon)$|.*\\..*).*)',
+};
+```
+
+```ts
+// next.config.ts
+import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
+
+const nextConfig: NextConfig = {};
+
+export default createNextIntlPlugin()(nextConfig);
+```
+
+Rules for this setup:
+- Use `Link`, `redirect` and `useRouter` from `@/i18n/navigation`, not from `next/link` or `next/navigation`, or internal links lose the locale
+- Call `setRequestLocale(locale)` in **every** layout and page under `[locale]`, before any translation call, or the route stops being static
+- The proxy remembers the chosen language in a cookie: clear it before testing the default language at `/`
 
 ### react-i18next
 
@@ -88,6 +144,10 @@ i18n.use(initReactI18next).init({
 
 export default i18n;
 ```
+
+Always set `fallbackLng` to the main language: since i18next 27 it is `false` by default, and a missing or empty translation would show the key. TypeScript needs `"resolveJsonModule": true` to import the JSON files.
+
+Plurals use key suffixes, with the categories of each language (`item_one`, `item_other`, `_few`, `_many`…), and variables use `{{name}}`.
 
 **CommonJS (older projects):**
 ```ts
@@ -198,6 +258,8 @@ locales/
 }
 ```
 
+For next-intl the folder is `messages/` (`messages/en.json`, `messages/pt.json`).
+
 **Rule**: Start with a `common` namespace for shared UI strings. Add feature-specific namespaces as the app grows.
 
 ## Step 5: Add Provider to App Root
@@ -207,19 +269,38 @@ Wrap the app with the i18n provider:
 ### next-intl (App Router)
 
 ```tsx
-// app/[locale]/layout.tsx
-import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+// src/app/[locale]/layout.tsx
+import { hasLocale, NextIntlClientProvider } from 'next-intl';
+import { setRequestLocale } from 'next-intl/server';
+import { notFound } from 'next/navigation';
+import { routing } from '@/i18n/routing';
 
-export default async function LocaleLayout({ children }) {
-  const messages = await getMessages();
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
+
+export default async function LocaleLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  setRequestLocale(locale);
+
   return (
-    <NextIntlClientProvider messages={messages}>
-      {children}
-    </NextIntlClientProvider>
+    <html lang={locale}>
+      <body>
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+      </body>
+    </html>
   );
 }
 ```
+
+This layout replaces `app/layout.tsx`: move the pages into `app/[locale]/`. Metadata files that must follow each page (`opengraph-image`, `twitter-image`) move with them, or the pages lose the tag without any build error.
 
 ### react-i18next
 
@@ -271,11 +352,23 @@ Show the user how to use i18n in a component:
 ### next-intl
 
 ```tsx
+// src/app/[locale]/page.tsx
+import { use } from 'react';
 import { useTranslations } from 'next-intl';
+import { setRequestLocale } from 'next-intl/server';
+import { Link } from '@/i18n/navigation';
 
-export default function Example() {
+export default function Page({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = use(params);
+  setRequestLocale(locale);
   const t = useTranslations('common');
-  return <button>{t('save')}</button>;
+
+  return (
+    <main>
+      <button>{t('save')}</button>
+      <Link href="/">{t('edit')}</Link>
+    </main>
+  );
 }
 ```
 
@@ -318,10 +411,10 @@ After create, guide the user:
 
 ## Validation
 
-After create, validate:
+After create, build the project and validate:
 
 ```bash
-node ${CLAUDE_SKILL_DIR}/scripts/validate-keys.js locales
+node ${CLAUDE_SKILL_DIR}/scripts/validate-keys.js
 ```
 
 This ensures translation files are valid and consistent across locales.

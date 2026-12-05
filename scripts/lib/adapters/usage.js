@@ -10,6 +10,7 @@ const {
   findTranslatorVars,
   findTranslatorParamDecls,
   findPassedTranslators,
+  functionOwners,
 } = require('./translators');
 
 const rel = f => path.relative('.', f);
@@ -43,8 +44,12 @@ function importsOf(file, content) {
   return map;
 }
 
-/** Translator parameters of the function `fnName` in `content` (all of the file's if not found). */
+/** Translator parameters of the function `fnName` in `content`. */
 function paramsOfFunction(content, fnName) {
+  const owner = functionOwners(content);
+  const own = findTranslatorParamDecls(content).filter(d => owner(d.index) === fnName);
+  if (own.length) return [...new Set(own.map(d => d.name))];
+  // Typed outside the signature (a props type): look from the definition on
   const def = new RegExp(`(?:function\\s+${fnName}\\b|(?:const|let)\\s+${fnName}\\s*(?::[^=]+)?=)`).exec(content);
   const scope = def ? content.slice(def.index, def.index + 1500) : content;
   return [...new Set(findTranslatorParamDecls(scope).map(d => d.name))];
@@ -56,10 +61,11 @@ function paramsOfFunction(content, fnName) {
  * file — that receives a translator, that parameter gets the namespace.
  */
 function propagateTranslators(files, contents) {
-  const received = {}; // file → { param: Set(namespaces) }
-  const add = (file, param, ns) => {
-    received[file] = received[file] || {};
-    (received[file][param] = received[file][param] || new Set()).add(ns);
+  const received = {}; // file → { param: { function: Set(namespaces) } }
+  const add = (file, param, fn, ns) => {
+    const byParam = (received[file] = received[file] || {});
+    const byFn = (byParam[param] = byParam[param] || {});
+    (byFn[fn] = byFn[fn] || new Set()).add(ns);
   };
   for (const file of files) {
     const content = contents[file];
@@ -88,7 +94,7 @@ function propagateTranslators(files, contents) {
           const param = params.find(p => p === wanted) || (form.positional && params.length === 1 ? params[0] : null);
           // The namespace the translator had where it was passed
           const decl = [...decls].reverse().find(d => d.name === name && d.index < m.index) || decls.find(d => d.name === name);
-          if (param && decl) add(target, param, decl.ns);
+          if (param && decl) add(target, param, callee, decl.ns);
         }
       }
     }
@@ -96,26 +102,33 @@ function propagateTranslators(files, contents) {
   return received;
 }
 
-function collectUsage(files, contents, params = {}) {
+function collectUsage(files, contents, params = {}, joinKey = null) {
   const used = new Map(); // full key → Set(files)
   const prefixes = new Map(); // dynamic prefix → Set(files)
   const dynamicNamespaces = new Map(); // namespace → Set(files) (t(variable))
   const unresolved = new Map(); // key used through a translator of unknown namespace → Set(files)
   const received = propagateTranslators(files, contents);
   const addTo = (map, key, file) => { if (!map.has(key)) map.set(key, new Set()); map.get(key).add(rel(file)); };
-  const join = (ns, key) => {
+  const join = joinKey || ((ns, key) => {
     if (key.includes(':')) { const [n, k] = key.split(':'); return `${n}.${k}`; }
     return ns ? `${ns}.${key}` : key;
-  };
+  });
+  const namespaceName = ns => (joinKey ? joinKey(ns, '') : ns);
 
   for (const file of files) {
     const content = contents[file];
     // Every declaration of a translator, in order: [{ name, namespaces, index }] (null = unknown namespace)
     const decls = findTranslatorDecls(content).map(d => ({ ...d, namespaces: [d.ns] }));
     const hookNames = new Set(decls.map(d => d.name));
-    for (const p of findTranslatorParamDecls(content)) {
+    const owner = functionOwners(content);
+    const paramDecls = findTranslatorParamDecls(content);
+    for (const p of paramDecls) {
       if (hookNames.has(p.name) && !p.ns) continue;
-      const fromCallers = received[file] && received[file][p.name];
+      const byFn = received[file]?.[p.name] || {};
+      // This function's callers; else those of functions that declare no such parameter of their own
+      const claimed = new Set(paramDecls.filter(d => d.name === p.name).map(d => owner(d.index)));
+      const unclaimed = Object.keys(byFn).filter(fn => !claimed.has(fn)).flatMap(fn => [...byFn[fn]]);
+      const fromCallers = byFn[owner(p.index)] || (unclaimed.length ? new Set(unclaimed) : null);
       const namespaces = p.ns ? [p.ns] : params[p.name] ? [params[p.name]] : fromCallers ? [...fromCallers] : [null];
       decls.push({ name: p.name, namespaces, index: p.index });
     }
@@ -146,7 +159,7 @@ function collectUsage(files, contents, params = {}) {
             if (ns === null) addTo(unresolved, `${prefix}*`, file);
             else addTo(prefixes, join(ns, prefix), file);
           } else if (ns !== null) {
-            addTo(dynamicNamespaces, ns, file);
+            addTo(dynamicNamespaces, namespaceName(ns), file);
           }
         }
       }

@@ -23,7 +23,7 @@ function loadFile(file) {
  * own roots; files in a locale folder are nested under their name (as
  * `order-details.json` → `OrderDetails` when the code uses that namespace).
  */
-function buildCatalogs(entries, codeRoots, errors, warnings) {
+function buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace = false } = {}) {
   const catalogs = {};
   const origin = {}; // locale → key → file
   for (const entry of entries) {
@@ -35,7 +35,8 @@ function buildCatalogs(entries, codeRoots, errors, warnings) {
       const base = entry.module;
       const pascal = toPascal(base);
       const rootsInFile = Object.keys(data);
-      prefix = rootsInFile.length === 1 && codeRoots.has(rootsInFile[0]) ? ''
+      prefix = fileIsNamespace ? base
+        : rootsInFile.length === 1 && codeRoots.has(rootsInFile[0]) ? ''
         : codeRoots.has(pascal) ? pascal : codeRoots.has(base) ? base : base === 'index' ? '' : base;
     }
     const flat = flattenKeys(data, prefix);

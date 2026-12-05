@@ -16,8 +16,9 @@ function findTranslatorDecls(content) {
   let m;
   TRANSLATOR_DECL_RE.lastIndex = 0;
   while ((m = TRANSLATOR_DECL_RE.exec(content))) decls.push({ name: m[1], ns: m[2] || '', index: m.index });
-  const destructured = /const\s*\{\s*t(?:\s*:\s*(\w+))?\s*[,}][^=]*=\s*useTranslation\(\s*(?:['"`]([\w.:-]+)['"`])?/g;
-  while ((m = destructured.exec(content))) decls.push({ name: m[1] || 't', ns: m[2] || '', index: m.index });
+  const destructured = /const\s*\{\s*t(?:\s*:\s*(\w+))?\s*[,}][^=]*=\s*useTranslation\(\s*(?:\[\s*)?(?:['"`]([\w.:-]+)['"`])?(?:[^)]*?keyPrefix:\s*['"`]([\w.]+)['"`])?/g;
+  // react-i18next: with an array the first namespace is the default; keyPrefix is kept as "ns:prefix"
+  while ((m = destructured.exec(content))) decls.push({ name: m[1] || 't', ns: m[3] ? `${m[2] || ''}:${m[3]}` : m[2] || '', index: m.index });
   return decls.sort((a, b) => a.index - b.index);
 }
 
@@ -26,6 +27,15 @@ function findTranslatorVars(content) {
   const vars = {};
   for (const d of findTranslatorDecls(content)) vars[d.name] = d.ns;
   return vars;
+}
+
+// Named functions and named arrows; a type or interface also ends the previous function
+const OWNER_RE = /\bfunction\s+(\w+)|\b(?:const|let)\s+(\w+)\s*(?::[^=\n]+)?=\s*(?:async\s+)?(?:function\b|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*(?::[^=\n{]+)?=>|\w+\s*=>)|^[ \t]*(?:export\s+)?(?:type|interface)\s+\w+/gm;
+
+/** Function that owns each position of a file: index → name, or null outside any. */
+function functionOwners(content) {
+  const starts = [...content.matchAll(OWNER_RE)].map(m => ({ index: m.index, name: m[1] || m[2] || null }));
+  return index => [...starts].reverse().find(s => s.index <= index)?.name || null;
 }
 
 /**
@@ -40,10 +50,11 @@ function findTranslatorParamDecls(content) {
   let m;
   while ((m = typed.exec(content))) decls.push({ name: m[1], ns: m[2] || null, index: m.index });
   const destructured = /\(\s*\{([^}]*)\}\s*(?::[^)]*)?\)\s*(?:=>|\{)/g;
+  const owner = functionOwners(content);
   while ((m = destructured.exec(content))) {
     for (const part of m[1].split(',')) {
       const name = part.trim().split(/[\s:=]/)[0];
-      if (/^t[A-Z]\w*$|^t$/.test(name) && new RegExp(`\\b${name}\\(`).test(content) && !decls.some(d => d.name === name)) {
+      if (/^t[A-Z]\w*$|^t$/.test(name) && new RegExp(`\\b${name}\\(`).test(content) && !decls.some(d => d.name === name && owner(d.index) === owner(m.index))) {
         decls.push({ name, ns: null, index: m.index });
       }
     }
@@ -69,6 +80,7 @@ function findPassedTranslators(content, vars) {
 }
 
 module.exports = {
+  functionOwners,
   findTranslatorDecls,
   findTranslatorVars,
   findTranslatorParamDecls,

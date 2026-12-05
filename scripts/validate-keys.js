@@ -6,7 +6,8 @@
  * Translation files (any of the three layouts, see lib/i18n-project.js):
  * - Parse errors and empty values
  * - Missing keys across locales (each locale's catalog vs the union)
- * - ICU argument names that differ between locales
+ * - Interpolation that differs between locales (ICU, or i18next `{{var}}`, `$t()`, tags)
+ * - i18next plural forms, by the categories of each language
  *
  * Code (tests and mocks are skipped: they often mock the i18n library):
  * - Follows each translator variable (`const tForm = useTranslations("Page.Form")`)
@@ -46,9 +47,10 @@ const {
 } = require('./lib/core/project');
 const { buildCatalogs } = require('./lib/core/catalog');
 const { changedFiles } = require('./lib/core/git');
-const { icuArgs } = require('./lib/formats/icu');
+const { projectFormat, usesReactI18next } = require('./lib/formats');
 const { findTranslatorVars } = require('./lib/adapters/translators');
 const { collectUsage } = require('./lib/adapters/usage');
+const reactI18next = require('./lib/adapters/react-i18next');
 
 // ============================================================================
 // ARGUMENTS
@@ -113,14 +115,32 @@ function validate() {
   const codeRoots = new Set();
   for (const f of files) for (const ns of Object.values(findTranslatorVars(contents[f]))) if (ns) codeRoots.add(ns.split('.')[0]);
 
-  const { catalogs, origin } = buildCatalogs(entries, codeRoots, errors, warnings);
+  const format = projectFormat();
+  const isI18next = usesReactI18next();
+  const { catalogs, origin } = buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace: isI18next });
   const locales = Object.keys(catalogs).sort();
   const changed = options.changed ? changedFiles() : null;
   const inScope = key => !options.namespaces.length || options.namespaces.some(ns => key === ns || key.startsWith(`${ns}.`));
   const fileChanged = f => !changed || changed.has(rel(f));
 
-  // Translation files: empty values, missing keys, ICU arguments
+  // Translation files: empty values, missing keys, interpolation
   const allKeys = new Set(locales.flatMap(l => Object.keys(catalogs[l])));
+  const groups = new Map(); // plural base → { call, type, keys } (only formats with suffix plurals)
+  for (const key of allKeys) {
+    const p = format.plural(key);
+    if (!p) continue;
+    if (!groups.has(p.base)) groups.set(p.base, { call: p.call, type: p.type, keys: [] });
+    groups.get(p.base).keys.push(key);
+  }
+  // Keys are plural forms only when their group has an "_other"
+  for (const [base, group] of groups) if (!group.keys.some(k => format.plural(k).category === 'other')) groups.delete(base);
+  const groupOf = key => { const p = format.plural(key); return p && groups.has(p.base) ? groups.get(p.base) : null; };
+  const compare = (key, names, sets) => {
+    const signatures = sets.map(s => [...s].sort().join(','));
+    if (new Set(signatures).size > 1) {
+      warnings.push(`"${key}": ${format.differs} — ${names.map((l, i) => `${l} {${signatures[i]}}`).join(', ')}`);
+    }
+  };
   for (const locale of locales) {
     const catalog = catalogs[locale];
     for (const [key, value] of Object.entries(catalog)) {
@@ -129,7 +149,7 @@ function validate() {
       if (value === null || value === undefined) warnings.push(`${locale}: Null value for "${key}"`);
     }
     for (const key of allKeys) {
-      if (key in catalog || !inScope(key)) continue;
+      if (key in catalog || !inScope(key) || groupOf(key)) continue;
       const owner = locales.find(l => key in catalogs[l]);
       const where = origin[owner][key];
       const sibling = path.join(path.dirname(where), path.basename(where).replace(owner, locale));
@@ -138,19 +158,35 @@ function validate() {
     }
   }
   for (const key of allKeys) {
-    if (!inScope(key)) continue;
+    if (!inScope(key) || groupOf(key)) continue;
     const present = locales.filter(l => typeof catalogs[l][key] === 'string');
     if (present.length < 2) continue;
     if (changed && !present.some(l => changed.has(rel(origin[l][key])))) continue;
-    const signatures = present.map(l => [...icuArgs(catalogs[l][key])].sort().join(','));
-    if (new Set(signatures).size > 1) {
-      warnings.push(`"${key}": ICU arguments differ — ${present.map((l, i) => `${l} {${signatures[i]}}`).join(', ')}`);
+    compare(key, present, present.map(l => format.args(catalogs[l][key])));
+  }
+  for (const [base, group] of groups) {
+    if (!inScope(base)) continue;
+    const files = locales.flatMap(l => group.keys.filter(k => k in catalogs[l]).map(k => origin[l][k]));
+    if (changed && !files.some(f => changed.has(rel(f)))) continue;
+    const present = [];
+    for (const locale of locales) {
+      const have = group.keys.filter(k => k in catalogs[locale]);
+      if (!have.length) { errors.push(`${locale}: Missing key "${base}" (plural)`); continue; }
+      present.push([locale, have]);
+      const forms = new Set(have.map(k => format.plural(k).category));
+      const lacking = format.categories(locale, group.type).filter(c => !forms.has(c) && !format.optional(locale, c));
+      if (lacking.includes('other')) errors.push(`${locale}: Missing key "${base}_other"`);
+      else if (lacking.length) warnings.push(`${locale}: "${base}" has no plural form for ${lacking.join(', ')}`);
     }
+    // One form may leave `{{count}}` out, so the whole group is compared
+    compare(base, present.map(p => p[0]), present.map(([l, have]) => new Set(have.flatMap(k => [...format.args(String(catalogs[l][k]))]))));
   }
 
   // Code usage
-  const { used, prefixes, dynamicNamespaces, unresolved } = collectUsage(files, contents, options.params);
-  const isDefined = key => allKeys.has(key) || [...allKeys].some(k => k.startsWith(`${key}.`));
+  const { used, prefixes, dynamicNamespaces, unresolved } = isI18next
+    ? reactI18next.usage(files, contents, options.params, allKeys)
+    : collectUsage(files, contents, options.params);
+  const isDefined = key => allKeys.has(key) || [...allKeys].some(k => k.startsWith(`${key}.`)) || [...groups.values()].some(g => g.call === key);
   const changedCode = files => !changed || [...files].some(f => changed.has(f));
 
   for (const [key, where] of used) {
@@ -171,6 +207,7 @@ function validate() {
       : key.endsWith(`.${k}`) || key.includes(`.${k}.`)));
     const isUsed = key =>
       used.has(key) ||
+      used.has(groupOf(key)?.call) ||
       [...used.keys()].some(u => key.startsWith(`${u}.`)) ||
       [...prefixes.keys()].some(p => key.startsWith(p)) ||
       matchesUnresolved(key);

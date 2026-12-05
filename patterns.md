@@ -26,7 +26,7 @@ When a string changes based on a count, use the pluralization mechanism detected
 **Detect the pluralization pattern** from translation files or the reference module:
 - **ICU MessageFormat**: `"You have {count, plural, one {# item} other {# items}}"`
 - **Key suffix**: `items.one`, `items.other` (or `items_singular`, `items_plural`)
-- **Object form** (i18next): `{ "items_one": "{{count}} item", "items_other": "{{count}} items" }`
+- **Object form** (i18next): `{ "items_one": "{{count}} item", "items_other": "{{count}} items" }`, one key per category of each language (`_zero`, `_two`, `_few`, `_many` where it has them), called as `t('items', { count })`. With the `i18next-icu` plugin, use ICU
 
 **Rules:**
 - Never use `count === 1 ? t('singular') : t('plural')` in code — this breaks for languages with complex plural rules (Arabic has 6 forms, Polish has 3, Russian has 3).
@@ -107,6 +107,35 @@ const DATE_FNS_LOCALES: Record<string, () => Promise<unknown>> = {
 ```
 
 - **Check the build output**: after building, confirm a chunk exists for each locale (search the build folder for a string unique to each locale, such as a month name). A locale missing from the map falls back to the default until it gets a line.
+
+## Missing Keys and Fallbacks
+
+A missing key is not an empty string: next-intl renders `Namespace.key` and logs an error, i18next returns the key. Both are truthy, so these never work:
+
+```tsx
+t('title') || 'Settings'                      // the fallback never runs
+t('title', { defaultValue: 'Settings' })      // i18next habit; in next-intl the second argument is for message values
+t.has('title') ? t('title') : 'Configurações' // hides the missing key behind one language
+```
+
+Remove the fallback and add the key to every catalog. When a key is legitimately optional, ask the library:
+
+| Need | next-intl | react-i18next |
+|------|-----------|---------------|
+| Does the key exist? | `t.has('key')` | `i18n.exists('ns:key')` |
+| Fallback text | none per call; fallback messages in the request config | `t('key', { defaultValue })` (the text stays in the code, outside the catalogs) |
+
+### Codes that come from an API
+
+`t(`status.${code}`)` works only while every code has a key. Before migrating, list the possible values (types, API docs, schema), add one key per value, keep the old keys when new codes appear, and guard lists that can grow:
+
+```tsx
+t.has(`status.${code}`) ? t(`status.${code}`) : code // the raw code, not a text in one language
+```
+
+### next-intl: error handling in Client Components
+
+`onError` and `getMessageFallback` set in `getRequestConfig` are **not** inherited by Client Components. To customize both sides, create a client provider that passes them to `NextIntlClientProvider`.
 
 ## Rich Text and Inline Components
 

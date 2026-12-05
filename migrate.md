@@ -104,4 +104,4 @@ The same project can need both outcomes in different forms; decide per rule, not
 
 ### Rule 4: Tests that mock the i18n library
 
-When a test mocks the library with a map of labels (`vi.mock("next-intl", …)` returning `{ "Page.title": "Orders" }`), turning a hardcoded string into a key makes the test fail or, worse, pass while asserting the old text. Search the target's tests for such mocks and add the new keys with their source text. Tests never validate keys (they do not read the catalog): validation is `validate-keys.js`.
+When a test mocks the library with a map of labels (`vi.mock("next-intl", …)` returning `{ "Page.title": "Orders" }`), turning a hardcoded string into a key makes the test fail or, worse, pass while asserting the old text. Search the target's tests for such mocks and add the new keys with their source text. Tests never validate keys (they do not read the catalog): validation is `validate-keys.js`. A mock of the translation hook also needs what the migrated code starts calling (`t.has`, `useLocale`), or the test fails with "is not a function".

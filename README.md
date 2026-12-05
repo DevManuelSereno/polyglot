@@ -180,7 +180,7 @@ polyglot/
 │   ├── pending-report.js    # Pending translations report
 │   ├── lib/
 │   │   ├── core/            # Layouts, catalogs, git changes
-│   │   ├── formats/         # Message syntax (ICU)
+│   │   ├── formats/         # Message syntax (ICU, i18next)
 │   │   ├── adapters/        # How the code calls translations
 │   │   └── i18n-project.js  # Re-exports core + translators
 │   └── test/                # Node tests + fixtures

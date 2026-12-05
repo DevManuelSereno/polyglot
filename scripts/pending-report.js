@@ -30,7 +30,10 @@
 const fs = require('fs');
 const path = require('path');
 const { findTranslationFiles, flattenKeys, readFileSafe } = require('./lib/core/project');
-const { variables } = require('./lib/formats/icu');
+const { projectFormat } = require('./lib/formats');
+
+const format = projectFormat();
+const { variables } = format;
 
 const argv = process.argv.slice(2);
 const opt = { source: null, targets: [], dir: null, modules: [], same: new Set(), output: null };
@@ -95,14 +98,38 @@ for (const group of [...groups.values()].sort((a, b) => a.name.localeCompare(b.n
     }
     const rows = [];
     const problems = [];
+    // Suffix plurals (i18next): each language needs its own set of forms
+    const bases = new Map(); // plural base → { type, other, names }
+    for (const key of Object.keys(source)) {
+      const p = format.plural(key);
+      if (!p || !(`${p.base}_other` in source)) continue;
+      if (!bases.has(p.base)) bases.set(p.base, { type: p.type, other: source[`${p.base}_other`], names: new Set() });
+      variables(source[key]).forEach(n => bases.get(p.base).names.add(n));
+    }
+    const groupOf = key => { const p = format.plural(key); return p && bases.has(p.base) ? { ...p, ...bases.get(p.base) } : null; };
+
     for (const [key, text] of Object.entries(source)) {
       const value = target[key];
+      const group = groupOf(key);
+      if (group && !format.categories(locale, group.type).includes(group.category)) continue;
+      // A translated form may drop variables (`{{count}}`), never add unknown ones
+      if (group && value !== undefined && String(value).trim() !== '' && (value !== text || opt.same.has(String(text).trim()))) {
+        if (variables(value).some(n => !group.names.has(n))) problems.push(`\`${key}\`: variables {${variables(value).join(', ')}} ≠ source {${[...group.names].join(', ')}}`);
+        continue;
+      }
       if (value === undefined) rows.push([key, text, 'missing']);
       else if (typeof value === 'string' && value.trim() === '') rows.push([key, text, 'empty']);
       else if (value === text && !opt.same.has(String(text).trim())) rows.push([key, text, 'same as source']);
       else if (variables(value).join() !== variables(text).join()) problems.push(`\`${key}\`: variables {${variables(value).join(', ')}} ≠ source {${variables(text).join(', ')}}`);
     }
-    const extra = Object.keys(target).filter(k => !(k in source));
+    for (const [base, group] of bases) {
+      for (const category of format.categories(locale, group.type)) {
+        const key = `${base}_${category}`;
+        if (key in source || key in target || format.optional(locale, category)) continue;
+        rows.push([key, group.other, 'missing']);
+      }
+    }
+    const extra = Object.keys(target).filter(k => !(k in source) && !groupOf(k));
     for (const k of extra) problems.push(`\`${k}\`: not in the source locale`);
 
     summary.push(`| \`${label}\` | ${rows.length} | ${sourceCount} | ${problems.length} |`);
@@ -132,7 +159,7 @@ const report = [
   '',
   `1. **Edit only the target files.** The \`${opt.source}\` file is the reference and does not change.`,
   '2. **Only values change.** Do not rename, add or remove keys; keep the order, nesting and indentation.',
-  '3. **Variables and ICU:** keep `{name}`, `{count}` and the plural/select syntax exactly; translate only the text inside the options. `#` stays.',
+  `3. **Variables and syntax:** ${format.syntaxHint}.`,
   '4. **Do not translate** brand and product names, or the native names of languages.',
   '5. **Tone:** short, interface style; follow what is already translated in the same file.',
   '6. **Check before publishing:** each file keeps the same number of keys as the source and the same variables; valid JSON (`validate-keys.js`, and `pending-report.js` again).',

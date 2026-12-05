@@ -5,6 +5,16 @@ All notable changes to this project are documented here. Commit messages follow
 
 ## Unreleased
 
+### Features
+
+* **react-i18next:** the validator and the pending report read i18next syntax when the project uses it without `i18next-icu`: `{{var}}`, `$t()` and tags compared by name, suffix plurals checked against each language's categories, namespaces, `keyPrefix`, `<Trans i18nKey>` and `context`
+* **create:** next-intl v4 setup (routing, request config, proxy, plugin, navigation, static rendering); `fallbackLng` note for i18next
+* **patterns:** missing keys and fallbacks, API codes, i18next plurals, client-side error handling
+
+### Fixed
+
+* **validation:** translators passed to functions keep their namespace per function; two functions of one file with a `t` parameter no longer report each other's keys
+
 ### Removed
 
 * **translate:** the Python machine translation tool (`translate.py`, its tests, wrappers and `requirements.txt`) is gone. It rewrote the whole target file, turned arrays and numbers into strings, could break ICU syntax and added `_draft` keys to the catalog. The agent translates in the files
