@@ -153,3 +153,6 @@ venv/
 .venv/
 *.egg-info/
 *.egg
+
+# Working notes, never published
+/local/

@@ -8,7 +8,7 @@
     "detect:quick": "node detect-conventions.js --quick",
     "validate": "node validate-keys.js",
     "pending": "node pending-report.js",
-    "test": "node --test test/"
+    "test": "node --test \"test/*.test.js\""
   },
   "keywords": [
     "i18n",
@@ -22,6 +22,6 @@
     "js-yaml": "^4.1.0"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.0.0"
   }
 }

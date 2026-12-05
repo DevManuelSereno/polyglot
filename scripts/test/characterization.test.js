@@ -74,14 +74,14 @@ test('validate: --namespace limits the report', t => {
 
 const twoNamespaces = (t, data) => project(t, {
   ...nextIntl,
-  'messages/en.json': { Services: { steps: { one: 'x' } }, Flow: { items: { two: 'y' } } },
+  'messages/en.json': { Invoices: { steps: { one: 'x' } }, Contacts: { items: { two: 'y' } } },
   'src/data.tsx': data,
   'src/a.tsx': `import { useTranslations } from 'next-intl';
 import { getSteps, getItems } from './data';
 export function Page() {
-  const tServices = useTranslations('Services');
-  const tFlow = useTranslations('Flow');
-  return <p>{getSteps(tServices)}{getItems(tFlow)}</p>;
+  const tInvoices = useTranslations('Invoices');
+  const tContacts = useTranslations('Contacts');
+  return <p>{getSteps(tInvoices)}{getItems(tContacts)}</p>;
 }
 `,
 });
@@ -115,8 +115,8 @@ test('validate: a key missing in the right namespace is still reported', t => {
 export function getItems(t: Translator) { return [t('items.two')]; }
 `));
   assert.equal(r.code, 1, r.out);
-  assert.match(r.out, /"Services\.steps\.nope" used in/);
-  assert.doesNotMatch(r.out, /Flow\.steps/);
+  assert.match(r.out, /"Invoices\.steps\.nope" used in/);
+  assert.doesNotMatch(r.out, /Contacts\.steps/);
 });
 
 const i18nextProject = (t, pt) => project(t, {

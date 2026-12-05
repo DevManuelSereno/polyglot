@@ -3,7 +3,7 @@
  *   local-flat     messages/<locale>.json, an unused remote helper (must stay "local")
  *   remote-loader  App Router target, a loader that fetches from a bucket, locale folders
  *
- * Run: node --test scripts/test/
+ * Run: npm test --prefix scripts
  */
 
 const { test } = require('node:test');

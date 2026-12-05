@@ -173,7 +173,7 @@ polyglot/
 ├── agents/
 │   └── i18n-analyzer.md     # Deep analysis subagent
 ├── scripts/
-│   ├── package.json         # Node dependencies (js-yaml), Node ≥ 18
+│   ├── package.json         # Node dependencies (js-yaml), Node ≥ 22
 │   ├── DETECT-CONVENTIONS.md # CLI guide for detect-conventions.js
 │   ├── validate-keys.js     # Validates translation files and key usage in code
 │   ├── detect-conventions.js # Auto-detects project conventions
