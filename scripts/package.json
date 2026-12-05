@@ -8,7 +8,8 @@
     "detect:quick": "node detect-conventions.js --quick",
     "validate": "node validate-keys.js",
     "pending": "node pending-report.js",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test \"test/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage \"test/*.test.js\""
   },
   "keywords": [
     "i18n",

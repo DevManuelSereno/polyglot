@@ -9,15 +9,25 @@ on:
 permissions:
   contents: read
 
+# A new push cancels the run still going for the same branch
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Tests (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
         node: [22, 24, 26]
+        # Windows minutes cost more: the two ends of the range are enough
+        exclude:
+          - os: windows-latest
+            node: 24
     defaults:
       run:
         working-directory: scripts

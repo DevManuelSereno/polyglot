@@ -7,7 +7,7 @@ All notable changes to this project are documented here. Commit messages follow
 
 ### Features
 
-* **ci:** tests run on GitHub Actions, on Linux and Windows with Node 22, 24 and 26; no release automation
+* **ci:** tests run on GitHub Actions, on Linux with Node 22, 24 and 26, Windows with 22 and 26; no release automation. A test checks the links between the documents and that the versions match. ICU parsing has its own tests, and `npm run coverage` reports what they reach
 * **react-i18next:** the validator and the pending report read i18next syntax when the project uses it without `i18next-icu`: `{{var}}`, `$t()` and tags compared by name, suffix plurals checked against each language's categories, namespaces, `keyPrefix`, `<Trans i18nKey>` and `context`
 * **create:** next-intl v4 setup (routing, request config, proxy, plugin, navigation, static rendering); `fallbackLng` note for i18next
 * **patterns:** missing keys and fallbacks, API codes, i18next plurals, client-side error handling
