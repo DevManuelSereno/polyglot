@@ -37,19 +37,18 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
 const {
   TRANSLATION_DIRS,
   findSourceFiles,
   findTranslationFiles,
-  flattenKeys,
   readFileSafe,
   readConventionsFile,
-  findTranslatorDecls,
-  findTranslatorVars,
-  findTranslatorParamDecls,
-  findPassedTranslators,
-} = require('./lib/i18n-project');
+} = require('./lib/core/project');
+const { buildCatalogs } = require('./lib/core/catalog');
+const { changedFiles } = require('./lib/core/git');
+const { icuArgs } = require('./lib/formats/icu');
+const { findTranslatorVars } = require('./lib/adapters/translators');
+const { collectUsage } = require('./lib/adapters/usage');
 
 // ============================================================================
 // ARGUMENTS
@@ -78,259 +77,7 @@ const out = options.hook ? console.error : console.log;
 // ============================================================================
 
 const isTestFile = f => /\.(test|spec|stories)\.[jt]sx?$|[/\\](__tests__|__mocks__|mocks?)[/\\]/.test(f);
-const toPascal = name => name.replace(/(^|[-_.\s])(\w)/g, (_, __, c) => c.toUpperCase());
 const rel = f => path.relative('.', f);
-
-function loadFile(file) {
-  const content = readFileSafe(file);
-  if (file.endsWith('.json')) return JSON.parse(content);
-  if (file.endsWith('.yaml') || file.endsWith('.yml')) {
-    try { return require('js-yaml').load(content); } catch (e) {
-      if (e.code === 'MODULE_NOT_FOUND') throw new Error('YAML parsing requires js-yaml (npm install js-yaml)');
-      throw e;
-    }
-  }
-  return null; // .po / .properties: not validated
-}
-
-/** Argument names of an ICU message (`{count, plural, one {# item} other {# items}}` → count). */
-function icuArgs(message) {
-  const names = new Set();
-  let i = 0;
-  function skipQuoted() {
-    if (message[i + 1] === "'") { i += 2; return; }
-    const end = message.indexOf("'", i + 1);
-    i = end === -1 ? message.length : end + 1;
-  }
-  function parseMessage(nested) {
-    while (i < message.length) {
-      const c = message[i];
-      if (c === "'" && /[{}'#]/.test(message[i + 1] || '')) skipQuoted();
-      else if (c === '{') { i++; parseArg(); }
-      else if (c === '}' && nested) { i++; return; }
-      else i++;
-    }
-  }
-  function readUntil(stops) {
-    const start = i;
-    while (i < message.length && !stops.includes(message[i])) i++;
-    return message.slice(start, i).trim();
-  }
-  function parseArg() {
-    const name = readUntil([',', '}']);
-    if (name && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(name)) names.add(name);
-    if (message[i] === '}') { i++; return; }
-    i++;
-    const type = readUntil([',', '}']);
-    if (message[i] === '}') { i++; return; }
-    i++;
-    if (/^(plural|select|selectordinal)$/.test(type)) {
-      while (i < message.length) {
-        readUntil(['{', '}']);
-        if (message[i] === '}') { i++; return; }
-        i++;
-        parseMessage(true);
-      }
-    } else {
-      let depth = 1;
-      while (i < message.length && depth > 0) { if (message[i] === '{') depth++; else if (message[i] === '}') depth--; i++; }
-    }
-  }
-  parseMessage(false);
-  return names;
-}
-
-function changedFiles() {
-  try {
-    const run = cmd => execSync(cmd, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().split('\n').filter(Boolean);
-    const top = run('git rev-parse --show-toplevel')[0];
-    const files = [...run('git diff --name-only HEAD'), ...run('git ls-files --others --exclude-standard')];
-    return new Set(files.map(f => path.relative('.', path.join(top, f))));
-  } catch {
-    return null; // not a git repository: report everything
-  }
-}
-
-// ============================================================================
-// CATALOG
-// ============================================================================
-
-/**
- * Builds one flat catalog per locale. Module-per-file and flat files keep their
- * own roots; files in a locale folder are nested under their name (as
- * `order-details.json` → `OrderDetails` when the code uses that namespace).
- */
-function buildCatalogs(entries, codeRoots, errors, warnings) {
-  const catalogs = {};
-  const origin = {}; // locale → key → file
-  for (const entry of entries) {
-    let data;
-    try { data = loadFile(entry.file); } catch (e) { errors.push(`${rel(entry.file)}: Parse error - ${e.message}`); continue; }
-    if (data == null) continue;
-    let prefix = '';
-    if (entry.layout === 'locale-dir') {
-      const base = entry.module;
-      const pascal = toPascal(base);
-      const rootsInFile = Object.keys(data);
-      prefix = rootsInFile.length === 1 && codeRoots.has(rootsInFile[0]) ? ''
-        : codeRoots.has(pascal) ? pascal : codeRoots.has(base) ? base : base === 'index' ? '' : base;
-    }
-    const flat = flattenKeys(data, prefix);
-    const catalog = (catalogs[entry.locale] = catalogs[entry.locale] || {});
-    const from = (origin[entry.locale] = origin[entry.locale] || {});
-    for (const [key, value] of Object.entries(flat)) {
-      if (key in catalog && from[key] !== entry.file) warnings.push(`${entry.locale}: "${key}" defined in ${rel(from[key])} and ${rel(entry.file)}`);
-      catalog[key] = value;
-      from[key] = entry.file;
-    }
-  }
-  return { catalogs, origin };
-}
-
-// ============================================================================
-// CODE USAGE
-// ============================================================================
-
-/** Local import specifier → file path (relative, `@/`, extensionless, index). */
-function resolveImport(fromFile, spec) {
-  let base = null;
-  if (spec.startsWith('.')) base = path.join(path.dirname(fromFile), spec);
-  else if (spec.startsWith('@/')) base = path.join(fs.existsSync('src') ? 'src' : '.', spec.slice(2));
-  else if (spec.startsWith('~/')) base = path.join(fs.existsSync('src') ? 'src' : '.', spec.slice(2));
-  if (!base) return null;
-  for (const c of [base, ...['.ts', '.tsx', '.js', '.jsx', '/index.ts', '/index.tsx', '/index.js'].map(e => base + e)]) {
-    if (fs.existsSync(c) && fs.statSync(c).isFile()) return path.normalize(c);
-  }
-  return null;
-}
-
-function importsOf(file, content) {
-  const map = {}; // imported name → file
-  const re = /import\s+(?:type\s+)?(?:(\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*from\s*['"]([^'"]+)['"]/g;
-  let m;
-  while ((m = re.exec(content))) {
-    const target = resolveImport(file, m[3]);
-    if (!target) continue;
-    if (m[1]) map[m[1]] = target;
-    for (const part of (m[2] || '').split(',')) {
-      const name = part.trim().split(/\s+as\s+/).pop();
-      if (name) map[name.replace(/^type\s+/, '')] = target;
-    }
-  }
-  return map;
-}
-
-/** Translator parameters of the function `fnName` in `content` (all of the file's if not found). */
-function paramsOfFunction(content, fnName) {
-  const def = new RegExp(`(?:function\\s+${fnName}\\b|(?:const|let)\\s+${fnName}\\s*(?::[^=]+)?=)`).exec(content);
-  const scope = def ? content.slice(def.index, def.index + 1500) : content;
-  return [...new Set(findTranslatorParamDecls(scope).map(d => d.name))];
-}
-
-/**
- * Translator namespaces received by other functions: when a file passes its
- * `tColumns` (namespace known) to a function — imported or defined in the same
- * file — that receives a translator, that parameter gets the namespace.
- */
-function propagateTranslators(files, contents) {
-  const received = {}; // file → { param: Set(namespaces) }
-  const add = (file, param, ns) => {
-    received[file] = received[file] || {};
-    (received[file][param] = received[file][param] || new Set()).add(ns);
-  };
-  for (const file of files) {
-    const content = contents[file];
-    const decls = findTranslatorDecls(content);
-    const vars = findTranslatorVars(content);
-    const passed = findPassedTranslators(content, vars);
-    if (!passed.length) continue;
-    const imports = importsOf(file, content);
-    for (const name of passed) {
-      // The translator itself, not a call to it (`deleteLabel: tCommon("delete")` passes a string)
-      const self = `\\b${name}\\b(?!\\s*\\()`;
-      const forms = [
-        { re: new RegExp(`\\b(\\w+)\\(\\s*(?:[^(){}]*?,\\s*)?${self}\\s*[,)]`, 'g'), positional: true }, // fn(a, tVar)
-        { re: new RegExp(`\\b(\\w+)\\(\\s*\\{[^{}]*?(?:\\b(\\w+)\\s*:\\s*)?${self}\\s*[,}]`, 'g') }, // fn({ tVar }) / fn({ x: tVar })
-        { re: new RegExp(`<(\\w+)[^>]*?\\b(\\w+)=\\{\\s*${self}\\s*\\}`, 'g') }, // <Comp x={tVar} />
-      ];
-      for (const form of forms) {
-        let m;
-        while ((m = form.re.exec(content))) {
-          const callee = m[1];
-          const local = new RegExp(`(?:function\\s+${callee}\\b|(?:const|let)\\s+${callee}\\s*(?::[^=]+)?=)`).test(content);
-          const target = imports[callee] || (local ? file : null);
-          if (!target || !contents[target]) continue;
-          const params = paramsOfFunction(contents[target], callee);
-          const wanted = m[2] || name;
-          const param = params.find(p => p === wanted) || (form.positional && params.length === 1 ? params[0] : null);
-          // The namespace the translator had where it was passed
-          const decl = [...decls].reverse().find(d => d.name === name && d.index < m.index) || decls.find(d => d.name === name);
-          if (param && decl) add(target, param, decl.ns);
-        }
-      }
-    }
-  }
-  return received;
-}
-
-function collectUsage(files, contents) {
-  const used = new Map(); // full key → Set(files)
-  const prefixes = new Map(); // dynamic prefix → Set(files)
-  const dynamicNamespaces = new Map(); // namespace → Set(files) (t(variable))
-  const unresolved = new Map(); // key used through a translator of unknown namespace → Set(files)
-  const received = propagateTranslators(files, contents);
-  const addTo = (map, key, file) => { if (!map.has(key)) map.set(key, new Set()); map.get(key).add(rel(file)); };
-  const join = (ns, key) => {
-    if (key.includes(':')) { const [n, k] = key.split(':'); return `${n}.${k}`; }
-    return ns ? `${ns}.${key}` : key;
-  };
-
-  for (const file of files) {
-    const content = contents[file];
-    // Every declaration of a translator, in order: [{ name, namespaces, index }] (null = unknown namespace)
-    const decls = findTranslatorDecls(content).map(d => ({ ...d, namespaces: [d.ns] }));
-    const hookNames = new Set(decls.map(d => d.name));
-    for (const p of findTranslatorParamDecls(content)) {
-      if (hookNames.has(p.name) && !p.ns) continue;
-      const fromCallers = received[file] && received[file][p.name];
-      const namespaces = p.ns ? [p.ns] : options.params[p.name] ? [options.params[p.name]] : fromCallers ? [...fromCallers] : [null];
-      decls.push({ name: p.name, namespaces, index: p.index });
-    }
-    for (const [param, ns] of Object.entries(options.params)) {
-      if (!decls.some(d => d.name === param) && new RegExp(`\\b${param}\\(`).test(content)) decls.push({ name: param, namespaces: [ns], index: 0 });
-    }
-    if (decls.length === 0 && /(?:\$t|\bi18n\.t)\(/.test(content)) decls.push({ name: '$t', namespaces: [''], index: 0 });
-    decls.sort((a, b) => a.index - b.index);
-
-    for (const name of new Set(decls.map(d => d.name))) {
-      const own = decls.filter(d => d.name === name);
-      const callee = name.replace('$', '\\$');
-      const call = new RegExp(`(?:^|[^\\w$.])${callee}(?:\\.(?:rich|markup|raw|has))?\\(\\s*([^)\\s,]+)`, 'g');
-      let m;
-      while ((m = call.exec(content))) {
-        // The nearest declaration before the call (functions in one file may each declare `t`)
-        const decl = [...own].reverse().find(d => d.index <= m.index) || own[0];
-        const arg = m[1];
-        const literal = arg.match(/^(['"])([^'"]+)\1$/) || arg.match(/^`([^`$]+)`$/);
-        const template = arg.match(/^`([^`]*?)\$\{/);
-        for (const ns of decl.namespaces) {
-          if (literal) {
-            const key = literal[2] || literal[1];
-            if (ns === null) addTo(unresolved, key, file);
-            else addTo(used, join(ns, key), file);
-          } else if (template) {
-            const prefix = template[1];
-            if (ns === null) addTo(unresolved, `${prefix}*`, file);
-            else addTo(prefixes, join(ns, prefix), file);
-          } else if (ns !== null) {
-            addTo(dynamicNamespaces, ns, file);
-          }
-        }
-      }
-    }
-  }
-  return { used, prefixes, dynamicNamespaces, unresolved };
-}
 
 // ============================================================================
 // VALIDATION
@@ -402,7 +149,7 @@ function validate() {
   }
 
   // Code usage
-  const { used, prefixes, dynamicNamespaces, unresolved } = collectUsage(files, contents);
+  const { used, prefixes, dynamicNamespaces, unresolved } = collectUsage(files, contents, options.params);
   const isDefined = key => allKeys.has(key) || [...allKeys].some(k => k.startsWith(`${key}.`));
   const changedCode = files => !changed || [...files].some(f => changed.has(f));
 

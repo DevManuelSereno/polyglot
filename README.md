@@ -178,7 +178,11 @@ polyglot/
 │   ├── validate-keys.js     # Validates translation files and key usage in code
 │   ├── detect-conventions.js # Auto-detects project conventions
 │   ├── pending-report.js    # Pending translations report
-│   ├── lib/i18n-project.js  # Shared helpers (layouts, locales, translators)
+│   ├── lib/
+│   │   ├── core/            # Layouts, catalogs, git changes
+│   │   ├── formats/         # Message syntax (ICU)
+│   │   ├── adapters/        # How the code calls translations
+│   │   └── i18n-project.js  # Re-exports core + translators
 │   └── test/                # Node tests + fixtures
 ├── examples/
 │   ├── conventions/         # Example convention files

@@ -29,7 +29,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const { findTranslationFiles, flattenKeys, readFileSafe } = require('./lib/i18n-project');
+const { findTranslationFiles, flattenKeys, readFileSafe } = require('./lib/core/project');
+const { variables } = require('./lib/formats/icu');
 
 const argv = process.argv.slice(2);
 const opt = { source: null, targets: [], dir: null, modules: [], same: new Set(), output: null };
@@ -48,8 +49,6 @@ if (!opt.source) {
   process.exit(3);
 }
 
-const ICU_VAR = /\{\s*([\p{L}_][\p{L}\p{N}_]*)\s*[,}]/gu;
-const variables = text => [...new Set([...String(text).matchAll(ICU_VAR)].map(m => m[1]))].sort();
 const cell = text => String(text).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const rel = f => path.relative('.', f);
 
