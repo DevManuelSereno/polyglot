@@ -25,7 +25,6 @@ allowed-tools:
   - Edit
   - Write
   - Bash(node *)
-  - Bash(python *)
 paths:
   - "**/*.{tsx,jsx,vue,svelte,ts,js}"
   - "**/locales/**"
@@ -92,7 +91,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/detect-conventions.js --quick
 - Report all cross-module dependencies
 
 ### Translate
-- Claude translates directly in the translation files; `translate.py` is optional (only when the user asks for a machine-translation backend)
+- Claude translates directly in the translation files
 - Only values change: never rename, add or remove keys
 - Always preserve `{interpolation}` variables and ICU syntax from source
 - Fixing an existing translation is a proposal; apply after approval
@@ -178,8 +177,6 @@ Follow [refactor.md](refactor.md):
    - propose each fix with key, current and suggested text; apply what the user approves
 5. **Validate**: `validate-keys.js --namespace <NS>` (same keys, same ICU arguments in every locale) and `pending-report.js` again; when the project has an ICU parser (`intl-messageformat`), parse every changed message
 6. Remote storage: list the changed files the user must publish
-
-**Optional — machine translation backend**: if the user asks for bulk machine translation, `python ${CLAUDE_SKILL_DIR}/scripts/translate.py --source <locale> --targets <locales> --dir <dir> --draft --validate` (Google/DeepL/ChatGPT). Review its output with steps 4–5.
 
 ### Phase 4: Identify (Migrate only)
 
@@ -277,11 +274,6 @@ Batch by section. Ask scope. One batch at a time.
 | Refactor: 0 usages found | Abort — target doesn't exist |
 | Translate: variables lost or ICU broken | Restore from source; re-run `validate-keys.js` |
 | Translate: text identical to source | Translate, or add to `--same` if genuinely the same |
-| translate.py (optional): Python or API key missing | Guide setup (`uv run`, or `pip install -r scripts/requirements.txt`), or translate directly instead |
-
-## Optional: Machine Translation Tool
-
-`scripts/translate.py` translates whole files through Google (free), DeepL or ChatGPT, preserving `{variables}`. It is not part of the default flow: use it only when the user asks for bulk machine translation, with `--draft`, and review the result as in Phase 3D steps 4–5. Setup and options: `uv run ${CLAUDE_SKILL_DIR}/scripts/translate.py --help`, or [README.md](README.md#translation-tool).
 
 ## Resources
 
@@ -294,6 +286,5 @@ Batch by section. Ask scope. One batch at a time.
 - [examples.md](examples.md) — Before/after for every library
 - [agents/i18n-analyzer.md](agents/i18n-analyzer.md) — Deep analysis subagent
 - [scripts/pending-report.js](scripts/pending-report.js) — Pending translations report
-- [scripts/translate.py](scripts/translate.py) — Optional machine translation (multi-backend)
 - [scripts/validate-keys.js](scripts/validate-keys.js) — Key validation
 - [scripts/detect-conventions.js](scripts/detect-conventions.js) — Convention detection

@@ -7,8 +7,9 @@ All notable changes to this project are documented here. Commit messages follow
 
 ### Removed
 
+* **translate:** the Python machine translation tool (`translate.py`, its tests, wrappers and `requirements.txt`) is gone. It rewrote the whole target file, turned arrays and numbers into strings, could break ICU syntax and added `_draft` keys to the catalog. The agent translates in the files
 * **remote catalogs:** the remote catalog guide (`remote.md`), the example loader (`examples/remote-catalog`) and `remote-check.js` are gone. Polyglot keeps detecting remote storage; publishing and runtime loading stay with the user
-* **ci:** the GitHub Actions workflows and the release-please setup. Run the checks locally: `node --test scripts/test/`, `python -m pytest scripts/test_translate.py`
+* **ci:** the GitHub Actions workflows and the release-please setup. Run the checks locally: `node --test scripts/test/`
 
 ### Changed
 

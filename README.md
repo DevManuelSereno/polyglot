@@ -112,7 +112,6 @@ Or just ask naturally: *"Add i18n to my app"*, *"Migrate strings in Settings.tsx
 - Claude translates in the files: only values change; `{variables}`, ICU plurals (including `=0` where a locale needs it) and brand names are preserved
 - Reviews existing translations in the same files and proposes fixes
 - Validates with `validate-keys.js`
-- Optional: bulk machine translation with `translate.py` (Google, DeepL, ChatGPT)
 
 ### Remote storage (bucket/CDN/TMS)
 - Detects that translations are loaded at runtime (bucket, CDN, TMS) and generates the JSON for you to publish; local translation files, if any, are validated like any other
@@ -180,12 +179,7 @@ polyglot/
 │   ├── detect-conventions.js # Auto-detects project conventions
 │   ├── pending-report.js    # Pending translations report
 │   ├── lib/i18n-project.js  # Shared helpers (layouts, locales, translators)
-│   ├── test/                # Node tests + fixtures
-│   ├── translate.py         # Optional machine translation (multi-backend)
-│   ├── test_translate.py    # Tests for translate.py
-│   ├── requirements.txt     # Python dependencies
-│   ├── translate.bat        # Windows wrapper
-│   └── translate.sh         # Unix wrapper
+│   └── test/                # Node tests + fixtures
 ├── examples/
 │   ├── conventions/         # Example convention files
 │   │   ├── next-intl-gcs.md
@@ -208,64 +202,6 @@ polyglot/
 | No i18n + user wants migrate | Suggests create first |
 | Translation files missing | Asks for storage method |
 | Translate: variables lost or ICU broken | Restores from source, re-validates |
-| translate.py (optional): Python or API key missing | Guides setup, or translates directly instead |
-
-## Translation Tool
-
-Optional. By default Claude translates in the files (Translate mode); this Python tool is for bulk machine translation when you ask for it. It supports multiple backends and preserves interpolation variables. Review its output like any translation.
-
-### Setup (with uv - recommended)
-
-```bash
-# Install uv if you don't have it
-curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# Run the translation tool (uv handles Python + dependencies automatically)
-uv run scripts/translate.py --source pt --targets en,es
-```
-
-### Setup (with pip)
-
-```bash
-pip install -r ~/.claude/skills/polyglot/scripts/requirements.txt
-python ~/.claude/skills/polyglot/scripts/translate.py --source pt --targets en,es
-```
-
-### Usage
-
-```bash
-# Translate pt → en, es (Google, free, no API key needed)
-# Windows:
-scripts\translate.bat --source pt --targets en,es
-# Unix/macOS:
-./scripts/translate.sh --source pt --targets en,es
-
-# Or directly with uv:
-uv run scripts/translate.py --source pt --targets en,es
-
-# Use DeepL (requires DEEPL_API_KEY)
-uv run scripts/translate.py --source pt --targets en --backend deepl
-
-# Use ChatGPT for context-aware translations (requires OPENAI_API_KEY)
-uv run scripts/translate.py --source pt --targets en --backend chatgpt
-
-# Mark as draft for review
-uv run scripts/translate.py --source pt --targets en --draft
-
-# Dry run (preview without writing)
-uv run scripts/translate.py --source pt --targets en --dry-run
-
-# Validate after translation
-uv run scripts/translate.py --source pt --targets en --validate
-```
-
-### Backends
-
-| Backend | Quality | Cost | API Key |
-|---------|---------|------|---------|
-| `google` | Good | Free | Not required |
-| `deepl` | Excellent | Free tier (500k chars/mo) | `DEEPL_API_KEY` |
-| `chatgpt` | Best (context-aware) | Paid | `OPENAI_API_KEY` |
 
 ## Confidence levels
 
