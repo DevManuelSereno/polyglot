@@ -8,6 +8,22 @@ What a public site in several languages has to get right so that each language c
 
 Nothing here promises ranking or traffic.
 
+## Before and after a change
+
+Moving pages under a locale folder or adding a middleware can drop tags without any build error. Capture what the site publishes **before** touching it, from a running production build when possible:
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/seo-snapshot.js capture http://localhost:3000/ http://localhost:3000/about --output before.json
+```
+
+After the change, capture the new URLs into `after.json` and compare:
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/seo-snapshot.js compare before.json after.json --map /about=/pt-BR/about
+```
+
+It lists what was lost, changed or added per page, and exits 1 when something was lost or changed (3 for bad arguments or a URL that did not answer). Read the `added` lines even when it exits 0: a new `noindex` is an addition. Capture both from the same kind of environment, since absolute URLs of another domain show up as changes. In Git Bash, prefix a command that uses `--map` with `MSYS_NO_PATHCONV=1`, or the paths are rewritten. Explain each of those lines to the user: some are intended (a new canonical), the rest are regressions. `--map` pairs a page that moved. Pass every page that matters, including one of each type of template, since it does not discover pages. It reads the served HTML without running JavaScript, and does not judge the rules below. Keep the two files out of the repository unless the user wants them.
+
 ## 1. One URL per language
 
 | Must be true | How to check | Typical mistake | Basis |

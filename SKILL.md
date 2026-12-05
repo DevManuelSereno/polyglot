@@ -292,6 +292,7 @@ Batch by section. Ask scope. One batch at a time.
 
 - [translate.md](references/translate.md) — Translating and adding a language
 - [seo.md](references/seo.md) — SEO, GEO and AEO checklist for public sites
+- [scripts/seo-snapshot.js](scripts/seo-snapshot.js) — What pages publish, before and after a change
 - [scripts/find-hardcoded.js](scripts/find-hardcoded.js) — Texts still written in the code
 - [troubleshooting.md](references/troubleshooting.md) — A text that does not translate
 - [discovery.md](references/discovery.md) — Detection + routing

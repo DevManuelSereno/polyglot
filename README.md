@@ -184,6 +184,7 @@ polyglot/
 │   ├── detect-conventions.js # Auto-detects project conventions
 │   ├── pending-report.js    # Pending translations report
 │   ├── find-hardcoded.js    # Texts still written in the code
+│   ├── seo-snapshot.js      # What pages publish, before and after a change
 │   └── lib/
 │       ├── core/            # Layouts, catalogs, git changes
 │       ├── formats/         # Message syntax (ICU, i18next)
