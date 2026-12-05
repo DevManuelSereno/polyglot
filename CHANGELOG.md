@@ -25,6 +25,7 @@ All notable changes to this project are documented here. Commit messages follow
 
 ### Changed
 
+* **layout:** the instruction documents moved to `references/`; `SKILL.md` stays at the root
 * **node:** Node 22 or newer (18 and 20 are no longer supported upstream); `npm test` works again
 * **storage:** the `remote-mirror` type, the `module-dir` layout (`messages/features/<module>/<locale>.json`) and the `local-mirror` option are gone. Storage is `local` or `remote`; local layouts are `flat` and `locale-dir`
 

@@ -59,7 +59,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/detect-conventions.js --quick
 
 ## Routing
 
-1. Run discovery → [discovery.md](discovery.md)
+1. Run discovery → [discovery.md](references/discovery.md)
 2. No i18n → **Create**
 3. i18n exists + user wants migrate → **Migrate**
 4. i18n exists + user wants rename/refactor → **Refactor**
@@ -81,7 +81,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/detect-conventions.js --quick
 - Do not alter business logic
 - Do not touch unrelated lines
 - A new key carries the **original text**, exactly; text fixes are a separate, approved decision
-- Exception: a schema may become a `createXSchema(t)` factory when a message that reaches the screen must be translated ([migrate.md](migrate.md#rule-2-schema-factories-are-allowed))
+- Exception: a schema may become a `createXSchema(t)` factory when a message that reaches the screen must be translated ([migrate.md](references/migrate.md#rule-2-schema-factories-are-allowed))
 - Copied/vendored files: check where a file came from **before** proposing a change; editing a copy is a divergence the user decides
 
 ### Refactor
@@ -139,7 +139,7 @@ Low confidence and no conventions file → invoke `/i18n-analyzer`. If you alrea
 
 ### Phase 3A: Create
 
-Follow [create.md](create.md):
+Follow [create.md](references/create.md):
 1. Recommend library based on framework
 2. Install dependencies
 3. Create config + translation files
@@ -152,7 +152,7 @@ Read reference + target + translation files. Extract: hook pattern, key conventi
 
 ### Phase 3C: Refactor
 
-Follow [refactor.md](refactor.md):
+Follow [refactor.md](references/refactor.md):
 1. **Impact Analysis** — find all usages, cross-module dependencies, blast radius
 2. **Preview** — show exact diff, list all files to change
 3. **Apply** — rename in all components + translation files
@@ -168,7 +168,7 @@ Follow [refactor.md](refactor.md):
    Missing, empty, or still identical to the source. Texts that are genuinely the same in both languages go in `--same`
 3. **Translate** the pending values in each target file:
    - keep `{variables}`, `#` and the plural/select structure; translate only the text inside options
-   - check plural categories per target locale (`=0` where needed, see [patterns.md](patterns.md#pluralization))
+   - check plural categories per target locale (`=0` where needed, see [patterns.md](references/patterns.md#pluralization))
    - do not translate brand/product names or native language names
    - follow the terms already used in the same file and in the project's other modules (glossary); reuse an existing translation of the same source text
    - short interface tone
@@ -180,7 +180,7 @@ Follow [refactor.md](refactor.md):
 
 ### Phase 4: Identify (Migrate only)
 
-Walk the full checklist in [migrate.md](migrate.md#phase-4-identify) on the target **and on the shared components it imports**:
+Walk the full checklist in [migrate.md](references/migrate.md#phase-4-identify) on the target **and on the shared components it imports**:
 
 1. Hardcoded text: labels, placeholders (example dates included), errors, aria-labels, tooltips, buttons, toasts, fallbacks like `t("x") || "Text"`
 2. Where each file came from (copy of another project or UI library?) — before proposing anything
@@ -196,14 +196,14 @@ Present findings with a proposed decision each; apply after approval.
 
 ### Phase 5: Apply Patterns (Migrate only)
 
-Follow [patterns.md](patterns.md): interpolation, pluralization, formatting, rich text, date inputs.
-Smallest change only: replace strings, add hook/import if absent. Rules in [migrate.md](migrate.md#phase-5-rules): original text in the new key, schema factories only for messages that reach the screen, update tests that mock the i18n library.
+Follow [patterns.md](references/patterns.md): interpolation, pluralization, formatting, rich text, date inputs.
+Smallest change only: replace strings, add hook/import if absent. Rules in [migrate.md](references/migrate.md#phase-5-rules): original text in the new key, schema factories only for messages that reach the screen, update tests that mock the i18n library.
 
 ### Phase 6: Update Translations (All modes except Create)
 
 - **New keys go to every locale**: the source text in the source locale and, until translated, the same source text in the other locales (the catalog stays complete; nothing breaks at runtime)
 - Then either translate now (Phase 3D, if the user wants) or hand over the pending list: `pending-report.js --source <locale> --output <file>` writes a Markdown report with instructions that someone else can translate from
-- Tests that mock the i18n library with labels: add the new keys ([migrate.md](migrate.md#rule-4-tests-that-mock-the-i18n-library))
+- Tests that mock the i18n library with labels: add the new keys ([migrate.md](references/migrate.md#rule-4-tests-that-mock-the-i18n-library))
 - **Local**: edit the translation files
 - **Remote**: output keys/JSON for the user to upload to the TMS or bucket; list the changed files so the user knows what to publish (a key moved between files changes both)
 
@@ -277,13 +277,13 @@ Batch by section. Ask scope. One batch at a time.
 
 ## Resources
 
-- [discovery.md](discovery.md) — Detection + routing
-- [conventions.md](conventions.md) — Auto-detection + manual override
-- [create.md](create.md) — Scaffolding per library
-- [migrate.md](migrate.md) — Migrate checklist (Phase 4) and rules (Phase 5)
-- [refactor.md](refactor.md) — Safe refactoring with impact analysis
-- [patterns.md](patterns.md) — Interpolation, pluralization, Good/Bad
-- [examples.md](examples.md) — Before/after for every library
+- [discovery.md](references/discovery.md) — Detection + routing
+- [conventions.md](references/conventions.md) — Auto-detection + manual override
+- [create.md](references/create.md) — Scaffolding per library
+- [migrate.md](references/migrate.md) — Migrate checklist (Phase 4) and rules (Phase 5)
+- [refactor.md](references/refactor.md) — Safe refactoring with impact analysis
+- [patterns.md](references/patterns.md) — Interpolation, pluralization, Good/Bad
+- [examples.md](references/examples.md) — Before/after for every library
 - [agents/i18n-analyzer.md](agents/i18n-analyzer.md) — Deep analysis subagent
 - [scripts/pending-report.js](scripts/pending-report.js) — Pending translations report
 - [scripts/validate-keys.js](scripts/validate-keys.js) — Key validation

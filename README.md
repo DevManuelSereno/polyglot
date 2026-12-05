@@ -94,7 +94,7 @@ Or just ask naturally: *"Add i18n to my app"*, *"Migrate strings in Settings.tsx
 - Adds example component
 
 ### Migrate mode (i18n exists)
-- Walks an 8-point checklist on the target and the shared components it imports: hardcoded text, where each file came from (copies of other projects), labels passed by prop, validation messages, numbers and dates, date inputs, locale codes passed to libraries ([migrate.md](migrate.md))
+- Walks an 8-point checklist on the target and the shared components it imports: hardcoded text, where each file came from (copies of other projects), labels passed by prop, validation messages, numbers and dates, date inputs, locale codes passed to libraries ([migrate.md](references/migrate.md))
 - Replaces with `t()` calls following existing patterns; new keys carry the original text
 - Turns schemas into `createXSchema(t)` factories only for messages that reach the screen
 - Updates translation files and tests that mock the i18n library
@@ -156,20 +156,21 @@ Or just ask naturally: *"Add i18n to my app"*, *"Migrate strings in Settings.tsx
 
 ## Before/after examples
 
-See [examples.md](examples.md) for concrete patterns across all libraries.
+See [examples.md](references/examples.md) for concrete patterns across all libraries.
 
 ## Project structure
 
 ```
 polyglot/
 ├── SKILL.md                 # Core routing + workflow
-├── discovery.md             # 3-level detection (fast scan → conventions → overrides)
-├── conventions.md           # Auto-detection + manual override documentation
-├── create.md                # Opinionated scaffolding per library
-├── migrate.md               # Migrate checklist (Phase 4) and rules (Phase 5)
-├── refactor.md              # Safe refactoring with impact analysis
-├── patterns.md              # Interpolation, plurals, formatting, date inputs, Zod schemas
-├── examples.md              # Before/after for every library
+├── references/              # Instructions the agent reads when a mode needs them
+│   ├── discovery.md         # 3-level detection (fast scan → conventions → overrides)
+│   ├── conventions.md       # Auto-detection + manual override documentation
+│   ├── create.md            # Opinionated scaffolding per library
+│   ├── migrate.md           # Migrate checklist (Phase 4) and rules (Phase 5)
+│   ├── refactor.md          # Safe refactoring with impact analysis
+│   ├── patterns.md          # Interpolation, plurals, formatting, date inputs, Zod schemas
+│   └── examples.md          # Before/after for every library
 ├── agents/
 │   └── i18n-analyzer.md     # Deep analysis subagent
 ├── scripts/

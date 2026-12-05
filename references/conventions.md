@@ -6,7 +6,7 @@ This file documents the i18n conventions detected in your project and how to con
 
 The skill automatically detects your project's i18n conventions using `detect-conventions.js`.
 
-For CLI usage and options, see [scripts/DETECT-CONVENTIONS.md](scripts/DETECT-CONVENTIONS.md).
+For CLI usage and options, see [scripts/DETECT-CONVENTIONS.md](../scripts/DETECT-CONVENTIONS.md).
 
 ---
 

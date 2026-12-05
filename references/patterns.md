@@ -85,7 +85,7 @@ A text field where users **type** a date needs more than a translated label: the
 - **Placeholder from the pattern**, with only the letters translated (e.g. `dd`/`mm`/`yyyy`, `jj`/`mm`/`aaaa` in French) — not a fixed `"dd/mm/yyyy"` key per locale, and not an example date.
 - **Store** a locale-independent value (`YYYY-MM-DD`).
 
-A complete implementation, with no dependencies: [examples/date-input/localized-date.ts](examples/date-input/localized-date.ts) (`dateFieldFormat`, `toFieldText`, `applyMask`, `fromFieldText`, `fieldPlaceholder`).
+A complete implementation, with no dependencies: [examples/date-input/localized-date.ts](../examples/date-input/localized-date.ts) (`dateFieldFormat`, `toFieldText`, `applyMask`, `fromFieldText`, `fieldPlaceholder`).
 
 ## Library Locale Maps
 
