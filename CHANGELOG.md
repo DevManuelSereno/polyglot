@@ -14,6 +14,7 @@ All notable changes to this project are documented here. Commit messages follow
 
 ### Fixed
 
+* **hook:** `--changed` and `--hook` no longer pass silently when the project is reached through a short Windows path or a link, or when a new file sits in a project that is a subfolder of the repository
 * **validation:** translators passed to functions keep their namespace per function; two functions of one file with a `t` parameter no longer report each other's keys
 
 ### Removed
