@@ -172,6 +172,9 @@ polyglot/
 │   ├── migrate.md           # Migrate checklist (Phase 4) and rules (Phase 5)
 │   ├── refactor.md          # Safe refactoring with impact analysis
 │   ├── patterns.md          # Interpolation, plurals, formatting, date inputs, Zod schemas
+│   ├── translate.md         # Translating and adding a language
+│   ├── troubleshooting.md   # A text that does not translate
+│   ├── seo.md               # SEO, GEO and AEO checklist for public sites
 │   └── examples.md          # Before/after for every library
 ├── agents/
 │   └── i18n-analyzer.md     # Deep analysis subagent

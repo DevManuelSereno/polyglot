@@ -146,6 +146,8 @@ Follow [create.md](references/create.md):
 4. Add provider to app root
 5. Create example component
 
+For a public site meant to be indexed, check the result against [seo.md](references/seo.md); for an app behind a login, say it was skipped.
+
 ### Phase 3B: Migrate
 
 Read reference + target + translation files. Extract: hook pattern, key convention, reusable keys.
@@ -289,6 +291,7 @@ Batch by section. Ask scope. One batch at a time.
 ## Resources
 
 - [translate.md](references/translate.md) — Translating and adding a language
+- [seo.md](references/seo.md) — SEO, GEO and AEO checklist for public sites
 - [scripts/find-hardcoded.js](scripts/find-hardcoded.js) — Texts still written in the code
 - [troubleshooting.md](references/troubleshooting.md) — A text that does not translate
 - [discovery.md](references/discovery.md) — Detection + routing

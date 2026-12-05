@@ -51,5 +51,6 @@ Record only after translating and reviewing. `--record --accept-stale` marks fla
 | Right to left | `dir="rtl"` on the document, logical CSS properties (`margin-inline-start`, `start`/`end` classes), mirrored icons |
 | Width | German and Russian run longer, Chinese and Japanese shorter and wrap differently: buttons, tabs, table headers, mobile |
 | A language that shows up on its own | If locales are discovered from files, a file copied from another language appears as a new language with the wrong text |
+| Public site | `hreflang`, canonical, sitemap and whether the language is ready to be indexed ([seo.md](seo.md)) |
 
 Layout, font and right to left are checked on screen. If that was not done, say so.
