@@ -160,12 +160,14 @@ Follow [refactor.md](references/refactor.md):
 
 ### Phase 3D: Translate
 
+Follow [translate.md](references/translate.md) (reuse and glossary, legal text, adding a language).
+
 1. Detect the source locale (the most complete one) and the files; ask for target locales if not specified
 2. List what is pending:
    ```bash
    node ${CLAUDE_SKILL_DIR}/scripts/pending-report.js --source <locale> [--module <m>] [--same "ID,Total"]
    ```
-   Missing, empty, or still identical to the source. Texts that are genuinely the same in both languages go in `--same`
+   Missing, empty, still identical to the source, of the wrong type, or a list with items missing. Texts that are genuinely the same in both languages go in `--same`
 3. **Translate** the pending values in each target file:
    - keep `{variables}`, `#` and the plural/select structure; translate only the text inside options
    - check plural categories per target locale (`=0` where needed, see [patterns.md](references/patterns.md#pluralization))
@@ -175,12 +177,14 @@ Follow [refactor.md](references/refactor.md):
 4. **Review existing translations** in the same files while there — report, do not silently change:
    - wrong term (e.g. "Estimate" for invoice), text still in another language, typos, inconsistent terms across modules, capitalization out of the file's style
    - propose each fix with key, current and suggested text; apply what the user approves
-5. **Validate**: `validate-keys.js --namespace <NS>` (same keys, same ICU arguments in every locale) and `pending-report.js` again; when the project has an ICU parser (`intl-messageformat`), parse every changed message
-6. Remote storage: list the changed files the user must publish
+5. **Validate**, one language at a time: `validate-keys.js --namespace <NS>` (same keys, types, ICU arguments, tags and links in every locale) and `pending-report.js` again; when the project has an ICU parser (`intl-messageformat`), parse every changed message
+6. **Record** the source of each translation: `pending-report.js --source <locale> --record`. Later runs flag translations whose source text changed
+7. Say that the translation was not reviewed by a native speaker, unless it was
+8. Remote storage: list the changed files the user must publish
 
 ### Phase 4: Identify (Migrate only)
 
-Walk the full checklist in [migrate.md](references/migrate.md#phase-4-identify) on the target **and on the shared components it imports**:
+Size the work first (`find-hardcoded.js`, then calibrate: [migrate.md](references/migrate.md#before-phase-4-size-the-work)). Walk the full checklist in [migrate.md](references/migrate.md#phase-4-identify) on the target **and on the shared components it imports**:
 
 1. Hardcoded text: labels, placeholders (example dates included), errors, aria-labels, tooltips, buttons, toasts, fallbacks like `t("x") || "Text"`
 2. Where each file came from (copy of another project or UI library?) — before proposing anything
@@ -190,9 +194,13 @@ Walk the full checklist in [migrate.md](references/migrate.md#phase-4-identify) 
 6. Date input fields: mask, parsing and placeholder in the locale's order
 7. Locale codes passed to libraries (`pt-br` vs `pt-BR`)
 8. Shared components imported by the target
+9. Text outside JSX: constants, columns, schemas, metadata, SVG
+10. Wiring versus screen: is the translated value what renders, and does it follow a language switch
+11. Saved data in one language (resolve on read)
+12. Sentences built from pieces
 
 Exclude: constants, logs, identifiers, CSS, data attributes, API field names, brand names.
-Present findings with a proposed decision each; apply after approval.
+Check the [impact beyond the file](references/migrate.md#impact-beyond-the-file). Present findings with a proposed decision each; apply after approval, and report what was left unchanged and why.
 
 ### Phase 5: Apply Patterns (Migrate only)
 
@@ -209,7 +217,9 @@ Smallest change only: replace strings, add hook/import if absent. Rules in [migr
 
 ### Phase 7: Validate
 
-The Stop hook runs `validate-keys.js --hook`: only files changed in git, errors only (missing keys in a locale, keys used in code but missing from the catalog). Fix errors → re-validate.
+The Stop hook runs `validate-keys.js --hook`: only files changed in git, errors only (missing keys in a locale, keys used in code but missing from the catalog, a value empty where another locale has text, types or list sizes that differ between locales, null list items, `{}` inside an ICU message). Fix errors → re-validate.
+
+A project that already fails: run `validate-keys.js --save-baseline` **after the user agrees**, and only new problems are reported from then on, hook included (`.claude/polyglot-baseline.json`; `--no-baseline` shows everything). Never save a baseline to silence problems the task introduced. A key recorded with a broken type hides what is later added below it: fix those rather than keeping them in the baseline.
 
 Before reporting, run the full check on the target's namespaces:
 
@@ -267,6 +277,7 @@ Batch by section. Ask scope. One batch at a time.
 | Scenario | Action |
 |----------|--------|
 | Detection fails | Auto-invoke `/i18n-analyzer` |
+| A text does not translate | Follow [troubleshooting.md](references/troubleshooting.md) in order |
 | Pattern unclear | Ask before proceeding |
 | Validation fails | Fix, re-validate |
 | Refactor impact too high | Abort, suggest manual approach |
@@ -277,6 +288,9 @@ Batch by section. Ask scope. One batch at a time.
 
 ## Resources
 
+- [translate.md](references/translate.md) — Translating and adding a language
+- [scripts/find-hardcoded.js](scripts/find-hardcoded.js) — Texts still written in the code
+- [troubleshooting.md](references/troubleshooting.md) — A text that does not translate
 - [discovery.md](references/discovery.md) — Detection + routing
 - [conventions.md](references/conventions.md) — Auto-detection + manual override
 - [create.md](references/create.md) — Scaffolding per library

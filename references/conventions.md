@@ -28,7 +28,6 @@ library: next-intl
 hook: useTranslations("namespace")
 storage: remote
 remote-provider: gcs
-gcs-workflow: user-provides-json → merge → return-updated
 key-casing: camelCase
 namespace-pattern: module.section.key
 sub-components: direct
@@ -103,6 +102,14 @@ skip-discovery: true
 - You want the skill to auto-detect patterns
 
 ---
+
+## Keeping Context Files True
+
+A conventions file or a project note read as fact by the next session goes stale quietly: a "pending" item already done gets done again.
+
+- Keep in the file what stays true (library, patterns, decisions). Put progress and pending work somewhere dated, or leave it to git history and the pending report.
+- Before acting on a "pending", "missing" or "todo" line, check the code or run the script that answers it.
+- When a task changes something the file states, update the line in the same task and say so.
 
 ## Manual Override
 

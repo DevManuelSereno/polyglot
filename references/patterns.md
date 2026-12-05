@@ -33,6 +33,22 @@ When a string changes based on a count, use the pluralization mechanism detected
 - Always delegate plural logic to the i18n library.
 - If the reference module has pluralized keys, replicate the exact same pattern.
 
+**Categories by language** (cardinal numbers, as `new Intl.PluralRules(locale)` reports them on Node 24):
+
+| Languages | Categories | Test with |
+|-----------|-----------|-----------|
+| ja, ko, zh | other | 0, 1, 2 |
+| en, de, tr | one, other | 0, 1, 2 |
+| hi | one (0 and 1), other | 0, 1, 2 |
+| pt-BR, fr | one (0 and 1), many (millions), other | 0, 1, 2, 1000000 |
+| es, it, pt-PT | one, many (millions), other | 0, 1, 2, 1000000 |
+| he | one, two, other | 1, 2, 3 |
+| ru | one (1, 21), few (2, 3), many (0, 5, 11), other (fractions) | 1, 2, 5, 11, 21, 1.5 |
+| pl | one (1), few (2, 3), many (0, 5, 21), other (fractions) | 1, 2, 5, 21, 1.5 |
+| ar | zero, one, two, few, many, other | 0, 1, 2, 5, 11, 100 |
+
+Test each message with a count from every category of that language: a missing form only shows with the right number.
+
 **Plural categories differ per locale — check zero.** The CLDR rules decide which category a number falls in, and they are not the same everywhere: in English `0` is `other` ("0 files"), in Portuguese and French `0` is `one` ("0 arquivo"). When replacing `` `${n} files` `` with a plural message:
 - Compare with the old text for `0`, `1` and `2` in each locale.
 - If the old text used the plural for zero, add an exact match in the locales where `0` is `one`: `{count, plural, =0 {# arquivos} one {# arquivo} other {# arquivos}}`.
@@ -56,6 +72,8 @@ When a hardcoded string contains formatted values, use the formatting mechanism 
 - Do not format dates/numbers inline with `toLocaleDateString()` if the project has a formatting utility.
 - Follow the existing formatting pattern from the reference module exactly.
 - The locale is always the app's current one (`useLocale()`, the router), never a literal (`"pt-BR"`) and never omitted (that uses the browser's language).
+- **Calendar when showing dates**: some locales default to another calendar (`th-TH` Buddhist, `fa-IR` Persian, and the default can change with the runtime's ICU data). When the app means Gregorian dates, set `calendar: "gregory"` in the format options, not only in date inputs.
+- **Currency stays with the data**: the reader's locale formats the number and the date; the currency code comes from the value.
 - `toFixed(n)` and `String(n)` are not formatting: they always use a dot. Use `Intl.NumberFormat(locale, { minimumFractionDigits: n, maximumFractionDigits: n })`.
 
 ### next-intl: `useFormatter` needs a time zone

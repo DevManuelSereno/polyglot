@@ -223,3 +223,74 @@ test('pending-report: a text that is equal on purpose stays pending unless --sam
   assert.equal(run('pending-report.js', ['--source', 'en'], dir).code, 1);
   assert.equal(run('pending-report.js', ['--source', 'en', '--same', 'TypeScript'], dir).code, 0);
 });
+
+// Empty values and broken types
+
+const catalogs = (t, en, pt, base = nextIntl) => project(t, { ...base, 'messages/en.json': en, 'messages/pt-BR.json': pt });
+const validate = dir => run('validate-keys.js', ['messages'], dir);
+const pending = dir => run('pending-report.js', ['--source', 'en'], dir);
+
+test('validate: empty is an error when another locale has the text, a warning when all are empty', t => {
+  const one = validate(catalogs(t, { a: 'Hi' }, { a: ' ' }));
+  assert.equal(one.code, 1, one.out);
+  assert.match(one.out, /pt-BR: Empty value for "a".*en has text/);
+  const all = validate(catalogs(t, { a: '' }, { a: '' }));
+  assert.equal(all.code, 2, all.out);
+});
+
+test('validate: {} in an ICU message is an error, but not in plain i18next', t => {
+  const r = validate(catalogs(t, { a: 'Hi {}', l: ['{}'] }, { a: 'Oi {}', l: ['x'] }));
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /en: "a": empty argument \{\}/);
+  assert.match(r.out, /en: "l\[0\]": empty argument/);
+  assert.doesNotMatch(validate(catalogs(t, { a: 'Hi {}' }, { a: 'Oi {}' }, i18next)).out, /empty argument/);
+});
+
+test('validate: a type that differs between locales is one error, without the cascade', t => {
+  for (const [en, pt, kinds] of [
+    [['x', 'y'], 'x,y', /en list, pt-BR text/],
+    ['Hi', 3, /en text, pt-BR number/],
+    ['Hi', null, /en text, pt-BR null/],
+    ['Hi', {}, /en text, pt-BR object/],
+    [{ 1: 'x', 2: 'y' }, ['x', 'y'], /en object, pt-BR list/],
+  ]) {
+    const r = validate(catalogs(t, { a: en }, { a: pt }));
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /"a": type differs/);
+    assert.match(r.out, kinds);
+    assert.doesNotMatch(r.out, /Missing key/);
+  }
+});
+
+test('validate: an empty object is missing keys, or a warning when it is empty everywhere', t => {
+  const missing = validate(catalogs(t, { a: { b: 'x' } }, { a: {} }));
+  assert.match(missing.out, /Missing key "a\.b"/);
+  assert.doesNotMatch(missing.out, /type differs/);
+  const everywhere = validate(catalogs(t, { a: {} }, { a: {} }));
+  assert.equal(everywhere.code, 2, everywhere.out);
+  assert.match(everywhere.out, /"a": empty object/);
+});
+
+test('validate: lists are compared by size and item', t => {
+  const r = validate(catalogs(t, { s: ['a', 'b'], n: ['a', 'b'], e: [{ title: 'T' }] }, { s: ['a'], n: ['a', null], e: [{ title: '' }] }));
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /"s": list size differs.*en 2, pt-BR 1/);
+  assert.match(r.out, /"n\[1\]": type differs.*en text, pt-BR null/);
+  assert.match(r.out, /pt-BR: Empty value for "e\[0\]\.title"/);
+  assert.equal(validate(catalogs(t, { s: ['a'] }, { s: ['b'] })).code, 2);
+  assert.match(validate(catalogs(t, { s: [null] }, { s: [null] })).out, /Null item "s\[0\]"/);
+});
+
+test('pending-report: broken types and incomplete lists count as pending', t => {
+  const r = pending(catalogs(t, { a: { 1: 'x' }, n: 'Hi', s: ['a', 'b'] }, { a: ['y'], n: 3, s: ['c'] }));
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /\| `a` \|.*wrong type \(list, source: object\)/);
+  assert.match(r.out, /\| `n` \|.*wrong type \(number, source: text\)/);
+  assert.match(r.out, /\| `s` \|.*incomplete list/);
+  assert.doesNotMatch(r.out, /`a\.1`|not in the source/);
+});
+
+test('pending-report: a translated one-word plural is not flagged', t => {
+  const r = pending(catalogs(t, { a: '{n, plural, one {file} other {files}}' }, { a: '{n, plural, one {arquivo} other {arquivos}}' }));
+  assert.doesNotMatch(r.out, /Also check/);
+});

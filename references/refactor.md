@@ -55,6 +55,8 @@ Safe refactoring of i18n keys and namespaces with mandatory impact analysis.
 **Confidence:** High (grep found all usages)
 ```
 
+**Before calling a key unused**, search for what a literal search misses: `t.raw`, iteration over a namespace (`Object.keys`, `returnObjects`), template keys, keys held in constants or sent by the API, and consumers outside the searched folder (other packages, e-mail templates, tests). Never delete an "orphan" without the user's approval.
+
 **Decision gate:** If risk is High, warn user and suggest manual approach. Require explicit confirmation to proceed.
 
 ### Phase 2: Preview
@@ -110,6 +112,7 @@ Safe refactoring of i18n keys and namespaces with mandatory impact analysis.
 - Do not refactor component logic
 - Do not change imports unless directly related to i18n
 - Do not modify business logic, validation, or API behavior
+- Keep each translation file's indentation, line endings and key order ([migrate.md](migrate.md#rule-5-keep-the-translation-file-as-it-is-formatted))
 
 ### Phase 4: Validate
 

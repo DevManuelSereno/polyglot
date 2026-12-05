@@ -1,8 +1,9 @@
 /** ICU MessageFormat, the syntax of next-intl. */
 
-/** Argument names of an ICU message (`{count, plural, one {# item} other {# items}}` → count). */
-function icuArgs(message) {
+/** Reads an ICU message: its argument names and how many arguments have none (`{}`). */
+function scan(message) {
   const names = new Set();
+  let unnamed = 0;
   let i = 0;
   function skipQuoted() {
     if (message[i + 1] === "'") { i += 2; return; }
@@ -25,6 +26,7 @@ function icuArgs(message) {
   }
   function parseArg() {
     const name = readUntil([',', '}']);
+    if (!name && (message[i] === '}' || message[i] === ',')) unnamed++;
     if (name && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(name)) names.add(name);
     if (message[i] === '}') { i++; return; }
     i++;
@@ -44,14 +46,16 @@ function icuArgs(message) {
     }
   }
   parseMessage(false);
-  return names;
+  return { names, unnamed };
 }
 
-// A looser reading than icuArgs, used by the pending report
-const ICU_VAR = /\{\s*([\p{L}_][\p{L}\p{N}_]*)\s*[,}]/gu;
-const variables = text => [...new Set([...String(text).matchAll(ICU_VAR)].map(m => m[1]))].sort();
+/** Argument names of an ICU message (`{count, plural, one {# item} other {# items}}` → count). */
+const icuArgs = message => scan(message).names;
+const variables = text => [...icuArgs(String(text))].sort();
+const checkSyntax = message => scan(message).unnamed ? ['empty argument {}'] : [];
 
 module.exports = {
   icuArgs,
   variables,
+  checkSyntax,
 };

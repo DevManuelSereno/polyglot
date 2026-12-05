@@ -26,6 +26,7 @@ function loadFile(file) {
 function buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace = false } = {}) {
   const catalogs = {};
   const origin = {}; // locale → key → file
+  const emptyObjects = {}; // locale → key holding {} → file
   for (const entry of entries) {
     let data;
     try { data = loadFile(entry.file); } catch (e) { errors.push(`${rel(entry.file)}: Parse error - ${e.message}`); continue; }
@@ -39,7 +40,10 @@ function buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace =
         : rootsInFile.length === 1 && codeRoots.has(rootsInFile[0]) ? ''
         : codeRoots.has(pascal) ? pascal : codeRoots.has(base) ? base : base === 'index' ? '' : base;
     }
-    const flat = flattenKeys(data, prefix);
+    const empty = [];
+    const flat = flattenKeys(data, prefix, empty);
+    const holes = (emptyObjects[entry.locale] = emptyObjects[entry.locale] || {});
+    for (const key of empty) holes[key] = entry.file;
     const catalog = (catalogs[entry.locale] = catalogs[entry.locale] || {});
     const from = (origin[entry.locale] = origin[entry.locale] || {});
     for (const [key, value] of Object.entries(flat)) {
@@ -48,7 +52,7 @@ function buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace =
       from[key] = entry.file;
     }
   }
-  return { catalogs, origin };
+  return { catalogs, origin, emptyObjects };
 }
 
 module.exports = {

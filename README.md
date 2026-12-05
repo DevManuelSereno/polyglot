@@ -110,7 +110,7 @@ Or just ask naturally: *"Add i18n to my app"*, *"Migrate strings in Settings.tsx
 - Validates for orphaned references
 
 ### Translate mode (generate translations)
-- Lists pending translations (missing, empty, still identical to the source) with `pending-report.js`, as a Markdown report someone can also translate from
+- Lists pending translations (missing, empty, still identical to the source, wrong type, incomplete list) with `pending-report.js`, as a Markdown report someone can also translate from
 - Claude translates in the files: only values change; `{variables}`, ICU plurals (including `=0` where a locale needs it) and brand names are preserved
 - Reviews existing translations in the same files and proposes fixes
 - Validates with `validate-keys.js`
@@ -180,6 +180,7 @@ polyglot/
 │   ├── validate-keys.js     # Validates translation files and key usage in code
 │   ├── detect-conventions.js # Auto-detects project conventions
 │   ├── pending-report.js    # Pending translations report
+│   ├── find-hardcoded.js    # Texts still written in the code
 │   └── lib/
 │       ├── core/            # Layouts, catalogs, git changes
 │       ├── formats/         # Message syntax (ICU, i18next)

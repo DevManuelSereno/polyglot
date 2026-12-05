@@ -6,7 +6,6 @@ library: next-intl
 hook: useTranslations("namespace")
 storage: remote
 remote-provider: gcs
-gcs-workflow: user-provides-json → merge → return-updated
 key-casing: camelCase
 namespace-pattern: module.section.key
 sub-components: direct

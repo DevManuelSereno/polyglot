@@ -2,6 +2,16 @@
 
 How to find what to migrate in a target (Phase 4) and the rules for changing it (Phase 5). Walk the whole list for every target: the categories catch strings a quick scan misses (placeholders with example dates, labels inside shared components).
 
+## Before Phase 4: size the work
+
+1. **Scan** the target for candidates:
+   ```bash
+   node ${CLAUDE_SKILL_DIR}/scripts/find-hardcoded.js "<target>"
+   ```
+   It reads the code with regular expressions: it misses texts and reports some that are not texts. It feeds the checklist below and does not replace it.
+2. **Calibrate before estimating.** A first count usually comes out well below the real one (1.5 to 2.5 times in the cases this rule comes from): shared components, validation messages and enum labels are found late. Take one representative screen through the whole checklist, compare its real count with the scan, and apply that ratio. Present the result as an estimate.
+3. **Split** large targets into one module or screen at a time: finish, verify and report each before the next.
+
 ## Phase 4: Identify
 
 Run each check on the target's files, then on the shared components it imports. Record each finding with its file and line and a proposed decision; apply only after the user agrees.
@@ -69,6 +79,47 @@ Follow the target's imports into shared folders (`components/`, `ui/`, `lib/`) a
 
 Text in a shared component goes to the shared namespace (e.g. `Common.fileUpload.*`), not to the target's — and changes every screen that uses it; say so.
 
+### 9. Text outside JSX
+
+The scan of the screen markup does not see: constants and maps (`STATUS_LABELS`), column definitions, schema files, toast and error helpers, `document.title` and route metadata, `window.confirm`, e-mail or PDF templates, chart legends, export headers, text inside SVG files, and messages built in the API layer.
+
+A module-level constant cannot call a hook. Keep keys in the constant and translate where it is rendered, or turn it into a function that receives the translator.
+
+### 10. Where a text is wired and where it appears
+
+A key replaced in the code is not yet a translated screen. For each text, follow it to the place it renders:
+
+- a label passed down through props may be overridden by the receiving component;
+- a value computed at module load keeps the first language;
+- a memo or a column list without the translator in its dependencies keeps the previous language after a switch;
+- text that comes from the API or the database is not fixed by a catalog key.
+
+### 11. Saved data
+
+Text stored in the language of whoever created it (a default name for a new record, a saved status label) stays in that language for everyone. Do not change what is written without a decision from the user: resolve it **when reading** (map the stored type or code to a key) and leave stored values, identifiers and operators as they are. A default label saved before the migration may need both: show the translation when the stored text equals a known default, the stored text otherwise.
+
+### 12. Sentences built from pieces
+
+`t("deleted") + " " + name + " " + t("success")`, a word inserted into a template, or one sentence for each fragment forces one word order and one gender on every language. Write one full message per variant (`select` or one key per case), with placeholders for the data. Choosing text by testing a locale prefix (`locale.startsWith("pt") ? … : …`) is a sign that a key is missing.
+
+## Preview and what was left out
+
+Before applying, show the findings with a proposed decision each. After applying, report the texts **left unchanged**, each with its reason (brand name, copied file, belongs to the API, waits for a decision), and what was not verified. An omission that is not listed reads as done.
+
+## Impact beyond the file
+
+Check before applying; each one has broken a migration:
+
+| Area | Check |
+|------|-------|
+| Internal links and redirects | With locale routing, `<Link>`, `router.push`, `redirect` and hardcoded paths need the library's localized navigation |
+| `pathname` comparisons | The active menu item, guards and analytics that compare `pathname` now see a locale prefix |
+| Consumers that are not screens | Exports, e-mails, logs read by other systems, API payloads and saved filters that used the displayed text |
+| Tests | Mocks of the i18n library ([Rule 4](#rule-4-tests-that-mock-the-i18n-library)), assertions on text, end-to-end selectors by text, snapshots |
+| While the migration is partial | Which language shows for a key not translated yet, and whether the screen mixes languages |
+| SVG and images with text | Text drawn in an image is not translated by a key |
+| Rich text | A sentence with a link or bold word stays one message (`t.rich`, `<Trans>`) |
+
 ## Phase 5: Rules
 
 The Migrate scope rules still hold (no refactors, no logic changes, no unrelated lines). These are the explicit exceptions and clarifications.
@@ -105,3 +156,13 @@ The same project can need both outcomes in different forms; decide per rule, not
 ### Rule 4: Tests that mock the i18n library
 
 When a test mocks the library with a map of labels (`vi.mock("next-intl", …)` returning `{ "Page.title": "Orders" }`), turning a hardcoded string into a key makes the test fail or, worse, pass while asserting the old text. Search the target's tests for such mocks and add the new keys with their source text. Tests never validate keys (they do not read the catalog): validation is `validate-keys.js`. A mock of the translation hook also needs what the migrated code starts calling (`t.has`, `useLocale`), or the test fails with "is not a function".
+
+### Rule 5: Keep the translation file as it is formatted
+
+Edit translation files in place. Keep the indentation, line endings, key order, escaping style and final newline: do not read a file and write it back through a serializer, which turns a ten-line change into a whole-file diff. New keys go next to their siblings.
+
+### Environment traps
+
+- **Next.js dev server after moving routes** (for example into `app/[locale]/`): type errors or old routes can come from stale files under `.next`. Stop the server and remove the `.next` folder before debugging the code.
+- **Locale cookie**: in next-intl 4 `NEXT_LOCALE` is a session cookie by default and an old value can win over the browser's language. To test detection, clear it or use a private window; to keep the choice, set `localeCookie.maxAge`.
+- **Moving files**: use `git mv` so the history follows. A change of letter case only (`pt-br` → `pt-BR`) is not noticed on case-insensitive file systems: rename in two steps.

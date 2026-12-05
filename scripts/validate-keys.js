@@ -4,9 +4,12 @@
  * Validates i18n keys in translation files and in code.
  *
  * Translation files (any of the three layouts, see lib/i18n-project.js):
- * - Parse errors and empty values
+ * - Parse errors; empty values (error when another locale has the text)
+ * - A value whose type differs between locales, null list items, `{}` as a value
+ * - Lists of different sizes, and `{}` inside an ICU message
  * - Missing keys across locales (each locale's catalog vs the union)
  * - Interpolation that differs between locales (ICU, or i18next `{{var}}`, `$t()`, tags)
+ * - Tags and links that differ between locales (warning)
  * - i18next plural forms, by the categories of each language
  *
  * Code (tests and mocks are skipped: they often mock the i18n library):
@@ -28,6 +31,10 @@
  *   --changed           Only report problems in files changed in git (code and translations)
  *   --hook              Stop-hook mode: --changed, errors only, exit 2 on errors
  *   --quiet             Do not list orphans and dynamic namespaces, only count them
+ *   --save-baseline     Record today's errors and warnings in .claude/polyglot-baseline.json
+ *   --no-baseline       Report everything, including what the baseline records
+ *
+ * With a baseline file, only problems it does not record are reported (hook included).
  *
  * Exit codes:
  * 0 = all valid (or nothing local to validate)
@@ -46,7 +53,9 @@ const {
   readConventionsFile,
 } = require('./lib/core/project');
 const { buildCatalogs } = require('./lib/core/catalog');
+const { nodesOf, compareShapes, isUnder } = require('./lib/core/shape');
 const { changedFiles } = require('./lib/core/git');
+const { BASELINE_PATH, readState, writeState } = require('./lib/core/state');
 const { projectFormat, usesReactI18next } = require('./lib/formats');
 const { findTranslatorVars } = require('./lib/adapters/translators');
 const { collectUsage } = require('./lib/adapters/usage');
@@ -56,7 +65,7 @@ const reactI18next = require('./lib/adapters/react-i18next');
 // ARGUMENTS
 // ============================================================================
 
-const options = { localesDir: null, sourceDir: null, namespaces: [], params: {}, changed: false, hook: false, quiet: false };
+const options = { localesDir: null, sourceDir: null, namespaces: [], params: {}, changed: false, hook: false, quiet: false, saveBaseline: false, baseline: true };
 const argv = process.argv.slice(2);
 const positional = [];
 for (let i = 0; i < argv.length; i++) {
@@ -66,11 +75,18 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--changed') options.changed = true;
   else if (a === '--hook') { options.hook = true; options.changed = true; options.quiet = true; }
   else if (a === '--quiet') options.quiet = true;
+  else if (a === '--save-baseline') options.saveBaseline = true;
+  else if (a === '--no-baseline') options.baseline = false;
   else if (a === '--help') { console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0]); process.exit(0); }
   else positional.push(a);
 }
 options.localesDir = positional[0] || null;
 options.sourceDir = positional[1] || ['src', 'app'].find(d => fs.existsSync(d)) || '.';
+
+if (options.saveBaseline && (options.changed || options.namespaces.length || options.quiet)) {
+  console.error('--save-baseline records the whole project: drop --changed, --hook, --namespace and --quiet');
+  process.exit(3);
+}
 
 const out = options.hook ? console.error : console.log;
 
@@ -80,6 +96,16 @@ const out = options.hook ? console.error : console.log;
 
 const isTestFile = f => /\.(test|spec|stories)\.[jt]sx?$|[/\\](__tests__|__mocks__|mocks?)[/\\]/.test(f);
 const rel = f => path.relative('.', f);
+// The same problem on any machine and after a language is added: no path separators, no list of
+// files that use a key, no names of the other locales
+const distinct = list => [...new Set(list.split(', ').map(part => part.replace(/^\S+ /, '')))].sort().join(' | ');
+const fingerprint = message => message
+  .replace(/\\/g, '/')
+  .replace(/ used in .* but missing/, ' used but missing')
+  .replace(/ \(present in [^)]+\)$/, '')
+  .replace(/ — \S+ has text$/, '')
+  .replace(/((?:type|list size|arguments|tags or links) differs?) — (.*)$/, (_, what, list) =>
+    `${what} — ${distinct(list.replace(/\{[^}]*\}/g, set => set.replace(/, /g, '+')))}`);
 
 // ============================================================================
 // VALIDATION
@@ -104,9 +130,20 @@ function validate() {
     process.exit(options.hook ? 0 : 3);
   }
 
-  const errors = [];
-  const warnings = [];
+  let errors = [];
+  let warnings = [];
   const info = [];
+  let known = new Set();
+  if (options.baseline && !options.saveBaseline) {
+    try { known = new Set(readState(BASELINE_PATH, { problems: [] }).problems); } catch (e) { errors.push(e.message); }
+  }
+  const seen = new Set();
+  const isNew = message => {
+    const id = fingerprint(message);
+    if (!known.has(id)) return true;
+    seen.add(id);
+    return false;
+  };
 
   const sourceFiles = findSourceFiles(options.sourceDir).filter(f => !isTestFile(f) && !/\.d\.ts$/.test(f));
   const contents = {};
@@ -117,13 +154,13 @@ function validate() {
 
   const format = projectFormat();
   const isI18next = usesReactI18next();
-  const { catalogs, origin } = buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace: isI18next });
+  const { catalogs, origin, emptyObjects } = buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace: isI18next });
   const locales = Object.keys(catalogs).sort();
   const changed = options.changed ? changedFiles() : null;
   const inScope = key => !options.namespaces.length || options.namespaces.some(ns => key === ns || key.startsWith(`${ns}.`));
   const fileChanged = f => !changed || changed.has(rel(f));
 
-  // Translation files: empty values, missing keys, interpolation
+  // Translation files: types, empty values, message syntax, missing keys, interpolation
   const allKeys = new Set(locales.flatMap(l => Object.keys(catalogs[l])));
   const groups = new Map(); // plural base → { call, type, keys } (only formats with suffix plurals)
   for (const key of allKeys) {
@@ -135,21 +172,55 @@ function validate() {
   // Keys are plural forms only when their group has an "_other"
   for (const [base, group] of groups) if (!group.keys.some(k => format.plural(k).category === 'other')) groups.delete(base);
   const groupOf = key => { const p = format.plural(key); return p && groups.has(p.base) ? groups.get(p.base) : null; };
-  const compare = (key, names, sets) => {
+  const compare = (key, names, sets, differs = format.differs) => {
     const signatures = sets.map(s => [...s].sort().join(','));
     if (new Set(signatures).size > 1) {
-      warnings.push(`"${key}": ${format.differs} — ${names.map((l, i) => `${l} {${signatures[i]}}`).join(', ')}`);
+      warnings.push(`"${key}": ${differs} — ${names.map((l, i) => `${l} {${signatures[i]}}`).join(', ')}`);
     }
   };
+  const nodes = {};
+  for (const locale of locales) nodes[locale] = nodesOf(catalogs[locale], Object.keys(emptyObjects[locale]));
+  const fileOf = (locale, node) => origin[locale][node.key] || emptyObjects[locale][node.key];
+  const pathInScope = (path, node) => inScope(path) || inScope(node.key);
+  const touched = (path, found) => found.some(([, node]) => pathInScope(path, node)) && found.some(([l, node]) => fileChanged(fileOf(l, node)));
+
+  const shapes = compareShapes(nodes);
+  const broken = shapes.types.map(t => t.path);
+  for (const { path, found } of shapes.types) {
+    if (touched(path, found)) errors.push(`"${path}": type differs — ${found.map(([l, n]) => `${l} ${n.kind}`).join(', ')}`);
+  }
+  for (const { path, found } of shapes.sizes) {
+    if (touched(path, found)) errors.push(`"${path}": list size differs — ${found.map(([l, n]) => `${l} ${n.value.length}`).join(', ')}`);
+  }
+
   for (const locale of locales) {
     const catalog = catalogs[locale];
-    for (const [key, value] of Object.entries(catalog)) {
-      if (!inScope(key) || !fileChanged(origin[locale][key])) continue;
-      if (typeof value === 'string' && value.trim() === '') warnings.push(`${locale}: Empty value for "${key}" (${rel(origin[locale][key])})`);
-      if (value === null || value === undefined) warnings.push(`${locale}: Null value for "${key}"`);
+    for (const [path, node] of nodes[locale]) {
+      if (!pathInScope(path, node)) continue;
+      const own = fileChanged(fileOf(locale, node));
+      const empty = node.kind === 'text' && node.value.trim() === '';
+      const other = empty && locales.find(l => nodes[l].get(path)?.value?.trim?.());
+      // An empty text also counts when the change was to the language that has it
+      if (!own && !(other && fileChanged(fileOf(other, nodes[other].get(path))))) continue;
+      const where = rel(fileOf(locale, node));
+      if (node.kind === 'text') {
+        for (const problem of format.checkSyntax(node.value)) errors.push(`${locale}: "${path}": ${problem} (${where})`);
+      }
+      if (isUnder(path, broken)) continue;
+      if (empty) {
+        const message = `${locale}: Empty value for "${path}" (${where})`;
+        if (other) errors.push(`${message} — ${other} has text`);
+        else warnings.push(message);
+      }
+      if (node.kind === 'null') {
+        if (path.includes('[')) errors.push(`${locale}: Null item "${path}" (${where})`);
+        else warnings.push(`${locale}: Null value for "${path}"`);
+      }
+      // {} in one locale only shows up as missing keys; {} everywhere would show nowhere
+      if (node.empty && locales.every(l => nodes[l].get(path)?.empty !== false)) warnings.push(`${locale}: "${path}": empty object (${where})`);
     }
     for (const key of allKeys) {
-      if (key in catalog || !inScope(key) || groupOf(key)) continue;
+      if (key in catalog || !inScope(key) || groupOf(key) || isUnder(key, broken)) continue;
       const owner = locales.find(l => key in catalogs[l]);
       const where = origin[owner][key];
       const sibling = path.join(path.dirname(where), path.basename(where).replace(owner, locale));
@@ -163,6 +234,16 @@ function validate() {
     if (present.length < 2) continue;
     if (changed && !present.some(l => changed.has(rel(origin[l][key])))) continue;
     compare(key, present, present.map(l => format.args(catalogs[l][key])));
+    compare(key, present, present.map(l => format.markup(catalogs[l][key])), 'tags or links differ');
+  }
+  // List items are not catalog keys: their arguments and tags are compared by path
+  for (const path of new Set(locales.flatMap(l => [...nodes[l].keys()].filter(p => p.includes('['))))) {
+    if (isUnder(path, broken)) continue;
+    const present = locales.filter(l => nodes[l].get(path)?.kind === 'text');
+    if (present.length < 2 || !touched(path, present.map(l => [l, nodes[l].get(path)]))) continue;
+    const text = l => nodes[l].get(path).value;
+    compare(path, present, present.map(l => format.args(text(l))));
+    compare(path, present, present.map(l => format.markup(text(l))), 'tags or links differ');
   }
   for (const [base, group] of groups) {
     if (!inScope(base)) continue;
@@ -179,7 +260,9 @@ function validate() {
       else if (lacking.length) warnings.push(`${locale}: "${base}" has no plural form for ${lacking.join(', ')}`);
     }
     // One form may leave `{{count}}` out, so the whole group is compared
-    compare(base, present.map(p => p[0]), present.map(([l, have]) => new Set(have.flatMap(k => [...format.args(String(catalogs[l][k]))]))));
+    const union = read => present.map(([l, have]) => new Set(have.flatMap(k => [...read(String(catalogs[l][k]))])));
+    compare(base, present.map(p => p[0]), union(format.args));
+    compare(base, present.map(p => p[0]), union(format.markup), 'tags or links differ');
   }
 
   // Code usage
@@ -220,9 +303,10 @@ function validate() {
       if (owner) (dynamic[owner] = dynamic[owner] || []).push(key);
       else orphans.push(key);
     }
-    if (orphans.length) {
-      if (options.quiet) warnings.push(`${orphans.length} key(s) in the catalog not found in code (run without --quiet to list)`);
-      else orphans.forEach(k => warnings.push(`Orphan: "${k}" not found in code`));
+    const messages = orphans.map(k => `Orphan: "${k}" not found in code`).filter(isNew);
+    if (messages.length) {
+      if (options.quiet) warnings.push(`${messages.length} key(s) in the catalog not found in code (run without --quiet to list)`);
+      else warnings.push(...messages);
     }
     for (const [ns, keys] of Object.entries(dynamic)) {
       const where = [...dynamicNamespaces.get(ns)].join(', ');
@@ -233,11 +317,24 @@ function validate() {
     }
   }
 
+  if (options.saveBaseline) {
+    const problems = [...new Set([...errors, ...warnings].map(fingerprint))].sort();
+    writeState(BASELINE_PATH, { problems });
+    out(`Baseline saved to ${BASELINE_PATH}: ${problems.length} problem(s). Only new ones are reported from now on.`);
+    process.exit(0);
+  }
+  errors = errors.filter(isNew);
+  warnings = warnings.filter(m => / not found in code(?: \(|$)/.test(m) || isNew(m));
+
   // Report
   const layouts = [...new Set(entries.map(e => `${e.layout}:${rel(e.dir)}`))];
   out(`\nValidation: ${layouts.join(', ')}`);
   out(`Locales: ${locales.join(', ')} | Files: ${entries.length} | Keys: ${allKeys.size} | Source files: ${files.length} (tests skipped)${options.namespaces.length ? ` | Namespace: ${options.namespaces.join(', ')}` : ''}${changed ? ` | Changed files only (${changed.size})` : ''}\n`);
 
+  if (seen.size) {
+    const gone = options.changed || options.namespaces.length || options.hook ? 0 : known.size - seen.size;
+    out(`Baseline: ${seen.size} known problem(s) not shown${gone ? `; ${gone} no longer occur (--save-baseline to update)` : ''}\n`);
+  }
   if (errors.length > 0) { out('❌ ERRORS:'); errors.forEach(e => out(`  ${e}`)); }
   if (!options.hook && warnings.length > 0) { out('\n⚠️  WARNINGS:'); warnings.forEach(w => out(`  ${w}`)); }
   if (!options.hook && info.length > 0) { out('\nℹ️  DYNAMIC (check by hand, not counted as orphans):'); info.forEach(i => out(`  ${i}`)); }

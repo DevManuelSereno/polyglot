@@ -1,8 +1,9 @@
 /** Picks the message syntax from the project's package.json. */
 
 const { readFileSafe } = require('../core/project');
-const { icuArgs, variables } = require('./icu');
+const { icuArgs, variables, checkSyntax } = require('./icu');
 const i18next = require('./i18next');
+const { markup } = require('./markup');
 
 const icu = {
   name: 'icu',
@@ -10,10 +11,14 @@ const icu = {
   syntaxHint: 'keep `{name}`, `{count}` and the plural/select syntax exactly; translate only the text inside the options. `#` stays',
   args: icuArgs,
   variables,
+  checkSyntax,
+  markup,
   plural: () => null,
 };
 
 i18next.variables = text => [...i18next.args(String(text))].sort();
+i18next.checkSyntax = () => [];
+i18next.markup = message => markup(message, { openingTags: false });
 
 function dependencies() {
   try {

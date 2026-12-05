@@ -53,6 +53,8 @@ Search for imports and config files:
 | svelte-i18n | `import { _ } from 'svelte-i18n'`, `$_()` in templates | High |
 | lingui | `import { t } from '@lingui/macro'`, `lingui.config.*` | High |
 
+**next-intl message extraction**: `useExtracted`/`getExtracted` (experimental, enabled with `experimental.extract` in the next-intl plugin) keeps the source texts in the code and generates the catalogs. The scripts report it. Do not add or rename generated keys by hand, do not expect `validate-keys.js` to follow those calls, and do not move a project to or from it without a decision.
+
 **Fallback**: If no library detected, ask user which i18n system to use (for Create mode).
 
 ### 2. Detect Translation Storage

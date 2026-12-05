@@ -312,6 +312,10 @@ function describeConventions(conventions) {
 // QUICK MODE
 // ============================================================================
 
+// Extraction keeps the messages in the code and generates the catalogs: keys are not edited by hand
+const EXTRACTED_NOTE = 'next-intl message extraction (useExtracted, experimental) is in use: do not add or rename its generated keys by hand, and do not migrate to or from it without a decision';
+const usesExtraction = files => files.some(f => /\b(?:useExtracted|getExtracted)\b/.test(readFileSafe(f) || ''));
+
 function runQuickDetection() {
   const sourceFiles = findSourceFiles('.');
   const i18nFiles = sourceFiles.filter(f => I18N_USAGE.test(readFileSafe(f) || ''));
@@ -334,6 +338,7 @@ function runQuickDetection() {
   };
   if (storage.provider) result.provider = storage.provider;
   if (target) result.target = target;
+  if (usesExtraction(sourceFiles)) result.note = EXTRACTED_NOTE;
   return result;
 }
 
@@ -518,6 +523,8 @@ function runDeepDetection() {
   if (i18nFiles.length && summary.locales.length === 0) warnings.push('i18n is used but no translation files were found locally');
   if (conventions && conventions.fields['skip-discovery'] === 'true') warnings.push(`${CONVENTIONS_PATH} has skip-discovery: true — confirmation and /i18n-analyzer are not needed`);
 
+  if (usesExtraction(sourceFiles)) warnings.push(EXTRACTED_NOTE);
+
   return {
     target,
     filesAnalyzed: sample.length,
@@ -554,6 +561,7 @@ function formatQuickMarkdown(result) {
     '',
     `## i18n Files: ${result.files.length}`,
     ...result.files.map(f => `- ${f}`),
+    ...(result.note ? ['', '## Note', result.note] : []),
   ].join('\n');
 }
 

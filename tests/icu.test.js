@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { icuArgs, variables } = require('../scripts/lib/formats/icu');
+const { icuArgs, variables, checkSyntax } = require('../scripts/lib/formats/icu');
 
 const args = message => [...icuArgs(message)].sort();
 
@@ -39,11 +39,19 @@ test('icu: unfinished messages do not hang or throw', () => {
   }
 });
 
-test('icu: the looser reading of the pending report', () => {
+test('icu: the sorted names the pending report compares', () => {
   assert.deepEqual(variables('{b} and {a, number} and {b}'), ['a', 'b']);
 });
 
-// Correct result: ['n']. It makes the pending report flag a correctly translated plural
-test('known bug: the pending report takes a one-word plural branch for a variable', () => {
-  assert.deepEqual(variables('{n, plural, one {file} other {files}}'), ['file', 'files', 'n']);
+test('icu: the pending report ignores the text of a one-word plural branch', () => {
+  assert.deepEqual(variables('{n, plural, one {file} other {files}}'), ['n']);
+});
+
+test('icu: an argument without a name is a syntax problem', () => {
+  for (const bad of ['Hi {}', '{ }', '{, number}', '{n, plural, one {a {}} other {b}}']) {
+    assert.deepEqual(checkSyntax(bad), ['empty argument {}'], bad);
+  }
+  for (const good of ["'{}'", '{n, plural, one {} other {x}}', 'Hi {name}', '{']) {
+    assert.deepEqual(checkSyntax(good), [], good);
+  }
 });

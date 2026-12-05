@@ -95,12 +95,14 @@ function summarizeTranslationFiles(entries) {
   };
 }
 
-function flattenKeys(obj, prefix = '') {
+/** `emptyObjects`, when given, collects the keys holding `{}`, which have no leaf. */
+function flattenKeys(obj, prefix = '', emptyObjects = null) {
   const keys = {};
   for (const [key, value] of Object.entries(obj || {})) {
     const fullKey = prefix ? `${prefix}.${key}` : key;
     if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-      Object.assign(keys, flattenKeys(value, fullKey));
+      if (emptyObjects && !Object.keys(value).length) emptyObjects.push(fullKey);
+      Object.assign(keys, flattenKeys(value, fullKey, emptyObjects));
     } else {
       keys[fullKey] = value;
     }
