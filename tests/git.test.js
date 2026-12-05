@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const VALIDATE = path.join(__dirname, '..', 'validate-keys.js');
+const VALIDATE = path.join(__dirname, '..', 'scripts', 'validate-keys.js');
 const hook = cwd => spawnSync(process.execPath, [VALIDATE, '--hook'], { cwd, encoding: 'utf8' });
 
 /** A committed project inside `app/` of a new git repository. */

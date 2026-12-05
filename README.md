@@ -1,5 +1,7 @@
 # polyglot
 
+[![CI](https://github.com/DevManuelSereno/polyglot/actions/workflows/ci.yml/badge.svg)](https://github.com/DevManuelSereno/polyglot/actions/workflows/ci.yml)
+
 > One skill for the entire i18n journey — from zero to fully localized.
 
 **Before:**
@@ -174,27 +176,38 @@ polyglot/
 ├── agents/
 │   └── i18n-analyzer.md     # Deep analysis subagent
 ├── scripts/
-│   ├── package.json         # Node dependencies (js-yaml), Node ≥ 22
 │   ├── DETECT-CONVENTIONS.md # CLI guide for detect-conventions.js
 │   ├── validate-keys.js     # Validates translation files and key usage in code
 │   ├── detect-conventions.js # Auto-detects project conventions
 │   ├── pending-report.js    # Pending translations report
-│   ├── lib/
-│   │   ├── core/            # Layouts, catalogs, git changes
-│   │   ├── formats/         # Message syntax (ICU, i18next)
-│   │   ├── adapters/        # How the code calls translations
-│   │   └── i18n-project.js  # Re-exports core + translators
-│   └── test/                # Node tests + fixtures
+│   └── lib/
+│       ├── core/            # Layouts, catalogs, git changes
+│       ├── formats/         # Message syntax (ICU, i18next)
+│       ├── adapters/        # How the code calls translations
+│       └── i18n-project.js  # Re-exports core + translators
 ├── examples/
 │   ├── conventions/         # Example convention files
 │   │   ├── next-intl-gcs.md
 │   │   ├── react-i18next-local.md
 │   │   └── vue-i18n-crowdin.md
 │   └── date-input/          # Date input in the locale's order
+├── tests/                   # Node tests + fixtures
+├── package.json             # npm test; js-yaml for YAML catalogs; Node ≥ 22
 ├── README.md
 ├── CHANGELOG.md
 └── LICENSE
 ```
+
+## Tests
+
+The scripts are tested in [tests/](tests/), with fake projects in `tests/fixtures/`. Node 22 or newer, nothing to install:
+
+```bash
+npm test          # all tests
+npm run coverage  # which lines they reach
+```
+
+The same tests run on GitHub Actions on every push, on Linux and Windows. The instructions the agent follows (`SKILL.md` and `references/`) are only checked for broken links.
 
 ## Error handling
 

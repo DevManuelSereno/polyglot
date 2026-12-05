@@ -8,7 +8,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..', '..');
+const ROOT = path.join(__dirname, '..');
 // local/ holds notes that are never published; fixtures are fake projects
 const SKIP = new Set(['.git', '.claude', 'local', 'node_modules', 'fixtures']);
 
@@ -43,5 +43,5 @@ test('docs: every relative link points to a file that exists', () => {
 test('docs: SKILL.md and package.json declare the same version', () => {
   const skill = read(path.join(ROOT, 'SKILL.md')).match(/^version:\s*(\S+)/m);
   assert.ok(skill, 'SKILL.md has no version in its frontmatter');
-  assert.equal(skill[1], JSON.parse(read(path.join(ROOT, 'scripts', 'package.json'))).version);
+  assert.equal(skill[1], JSON.parse(read(path.join(ROOT, 'package.json'))).version);
 });

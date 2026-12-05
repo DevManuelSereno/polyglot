@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const SCRIPTS = path.join(__dirname, '..');
+const SCRIPTS = path.join(__dirname, '..', 'scripts');
 
 function run(script, args, cwd) {
   const r = spawnSync(process.execPath, [path.join(SCRIPTS, script), ...args], { cwd, encoding: 'utf8' });

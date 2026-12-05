@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { icuArgs, variables } = require('../lib/formats/icu');
+const { icuArgs, variables } = require('../scripts/lib/formats/icu');
 
 const args = message => [...icuArgs(message)].sort();
 

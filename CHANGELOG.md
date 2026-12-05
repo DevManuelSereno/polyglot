@@ -21,11 +21,12 @@ All notable changes to this project are documented here. Commit messages follow
 
 * **translate:** the Python machine translation tool (`translate.py`, its tests, wrappers and `requirements.txt`) is gone. It rewrote the whole target file, turned arrays and numbers into strings, could break ICU syntax and added `_draft` keys to the catalog. The agent translates in the files
 * **remote catalogs:** the remote catalog guide (`remote.md`), the example loader (`examples/remote-catalog`) and `remote-check.js` are gone. Polyglot keeps detecting remote storage; publishing and runtime loading stay with the user
-* **ci:** the GitHub Actions workflows and the release-please setup. Run the checks locally: `npm test --prefix scripts`
+* **ci:** the GitHub Actions workflows and the release-please setup. Run the checks locally: `npm test`
 
 ### Changed
 
 * **layout:** the instruction documents moved to `references/`; `SKILL.md` stays at the root
+* **layout:** the tests moved to `tests/` and `package.json` to the root
 * **node:** Node 22 or newer (18 and 20 are no longer supported upstream); `npm test` works again
 * **storage:** the `remote-mirror` type, the `module-dir` layout (`messages/features/<module>/<locale>.json`) and the `local-mirror` option are gone. Storage is `local` or `remote`; local layouts are `flat` and `locale-dir`
 
