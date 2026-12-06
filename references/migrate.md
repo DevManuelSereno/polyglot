@@ -164,5 +164,6 @@ Edit translation files in place. Keep the indentation, line endings, key order, 
 ### Environment traps
 
 - **Next.js dev server after moving routes** (for example into `app/[locale]/`): type errors or old routes can come from stale files under `.next`. Stop the server and remove the `.next` folder before debugging the code.
+- **Moving routes on a public site**: capture the pages with `seo-snapshot.js` before the move and compare after it ([seo.md](seo.md#before-and-after-a-change)). The build does not fail when an `og:image` or a `canonical` is lost: on a real Next.js 16 build, moving the pages and leaving `opengraph-image` behind dropped every `og:image` and `twitter:image` tag with no error.
 - **Locale cookie**: in next-intl 4 `NEXT_LOCALE` is a session cookie by default and an old value can win over the browser's language. To test detection, clear it or use a private window; to keep the choice, set `localeCookie.maxAge`.
 - **Moving files**: use `git mv` so the history follows. A change of letter case only (`pt-br` → `pt-BR`) is not noticed on case-insensitive file systems: rename in two steps.

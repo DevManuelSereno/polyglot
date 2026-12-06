@@ -302,6 +302,119 @@ export default async function LocaleLayout({
 
 This layout replaces `app/layout.tsx`: move the pages into `app/[locale]/`. Metadata files that must follow each page (`opengraph-image`, `twitter-image`) move with them, or the pages lose the tag without any build error.
 
+#### SEO for a public site (next-intl)
+
+Skip it for an app behind a login. For a site meant to be indexed, capture the pages with [seo-snapshot.js](seo.md#before-and-after-a-change) **before** moving anything, then apply this and compare. The checklist is [seo.md](seo.md); this is how to get there in next-intl. Built and served with Next.js 16.5.0 and next-intl 4.16.3; check the installed versions.
+
+1. **One source of `hreflang`.** The middleware sends a `Link` header with `hreflang` by default, and its `x-default` points to `/`, which redirects. Turn it off and publish the tags from the metadata (`alternateLinks` is documented in next-intl's routing configuration). The same file can turn off detection by `Accept-Language` and cookie, so the URL alone decides the language (`/` still redirects to the default language):
+
+```ts
+// src/i18n/routing.ts
+export const routing = defineRouting({
+  locales: ['en', 'pt-BR'],
+  defaultLocale: 'en',
+  alternateLinks: false,
+  localeDetection: false,
+});
+```
+
+2. **One helper for what a page publishes.** A page's `openGraph` replaces the layout's instead of merging with it (Next.js metadata merges shallowly), so build it whole in one place and call it from every page:
+
+```ts
+// src/i18n/seo.ts
+import type { Metadata } from 'next';
+import { getPathname } from './navigation';
+import { routing } from './routing';
+
+export const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://example.com';
+
+/** `href` is the page without a locale: '/about' */
+export function alternatesFor(locale: string, href: string) {
+  const url = (l: string) => SITE + getPathname({ locale: l, href });
+  return {
+    canonical: url(locale),
+    languages: {
+      ...Object.fromEntries(routing.locales.map((l) => [l, url(l)])),
+      'x-default': url(routing.defaultLocale),
+    },
+  };
+}
+
+export function pageMetadata(locale: string, href: string, text: { title: string; description: string }): Metadata {
+  const alternates = alternatesFor(locale, href);
+  const image = { url: getPathname({ locale, href: '/og' }), width: 1200, height: 630, alt: text.title };
+  return {
+    ...text,
+    alternates,
+    openGraph: { ...text, url: alternates.canonical, locale: locale.replace('-', '_'), images: [{ ...image, type: 'image/png' }] },
+    twitter: { card: 'summary_large_image', ...text, images: [image] },
+  };
+}
+```
+
+```tsx
+// src/app/[locale]/about/page.tsx
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'Metadata' });
+  return pageMetadata(locale, '/about', { title: t('aboutTitle'), description: t('aboutDescription') });
+}
+```
+
+The layout only sets `metadataBase: new URL(SITE)` and `<html lang={locale}>` (add `dir` for right-to-left languages). With `localePrefix: 'always'` (the default) every language, the default one included, has its own URL, and `x-default` names the default language's.
+
+3. **`og:image` per language, from a route handler.** `opengraph-image` with `generateImageMetadata` and `getTranslations` failed the build here (`headers()` inside `generateStaticParams`). A route handler under the locale, referenced from the metadata as above, built and served:
+
+```tsx
+// src/app/[locale]/og/route.tsx
+import { ImageResponse } from 'next/og';
+import { getTranslations } from 'next-intl/server';
+
+export async function GET(_request: Request, { params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'Metadata' });
+  return new ImageResponse(<div style={{ fontSize: 64 }}>{t('title')}</div>, { width: 1200, height: 630 });
+}
+```
+
+An existing `opengraph-image` file moves under `[locale]` with the pages, or is replaced by this.
+
+4. **Sitemap and robots**, outside `[locale]` (the `matcher` leaves files with a dot alone, so `/sitemap.xml` and `/robots.txt` answer 200 without redirect):
+
+```ts
+// src/app/sitemap.ts
+import type { MetadataRoute } from 'next';
+import { routing } from '@/i18n/routing';
+import { alternatesFor } from '@/i18n/seo';
+
+const pages = ['/', '/about']; // every page that exists, one entry per language
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  return pages.flatMap((href) =>
+    routing.locales.map((locale) => {
+      const { canonical, languages } = alternatesFor(locale, href);
+      return { url: canonical, alternates: { languages } };
+    }),
+  );
+}
+```
+
+```ts
+// src/app/robots.ts
+import type { MetadataRoute } from 'next';
+import { SITE } from '@/i18n/seo';
+
+export default function robots(): MetadataRoute.Robots {
+  return { rules: { userAgent: '*', allow: '/' }, sitemap: `${SITE}/sitemap.xml` };
+}
+```
+
+5. **`llms.txt` per language** (optional, see [seo.md](seo.md#5-answer-engines-and-ai-features-geo-aeo)): a route handler at `src/app/[locale]/llms.txt/route.ts` answers `/en/llms.txt` and `/pt-BR/llms.txt` with text in that language. No change to the `matcher`.
+
+6. **A language that is not ready**: leave it out of the `pages` loop in the sitemap and of `languages`, and add `robots: { index: false }` to its pages' metadata, until its pages are translated.
+
+7. **Check.** Build, serve the production build, capture the same pages in each language and compare as in [seo.md](seo.md#before-and-after-a-change). A new `og:image` URL shows as `changed`, and the hash that Next adds to an `opengraph-image` URL changes whenever the image does: read both as intended.
+
 ### react-i18next
 
 ```tsx

@@ -140,13 +140,15 @@ Low confidence and no conventions file → invoke `/i18n-analyzer`. If you alrea
 ### Phase 3A: Create
 
 Follow [create.md](references/create.md):
+0. Public site already running? Capture what its pages publish **before** touching it (`seo-snapshot.js capture`, see [seo.md](references/seo.md))
 1. Recommend library based on framework
 2. Install dependencies
 3. Create config + translation files
 4. Add provider to app root
 5. Create example component
+6. **SEO phase, required for a public site meant to be indexed** (recipes for next-intl in create.md): build, serve the production build, capture the same pages and run `seo-snapshot.js compare`; explain every `lost` and `changed` line; check the rest of [seo.md](references/seo.md) and report each item as passed, failed or not checked. For an app behind a login, say it was skipped and why.
 
-For a public site meant to be indexed, check the result against [seo.md](references/seo.md); for an app behind a login, say it was skipped.
+Adding a language later to a public site repeats step 6 for the new language ([translate.md](references/translate.md)).
 
 ### Phase 3B: Migrate
 
