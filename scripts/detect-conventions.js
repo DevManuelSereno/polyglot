@@ -473,7 +473,7 @@ function detectKeyNaming(entries) {
     let parsed;
     try { parsed = JSON.parse(readFileSafe(entry.file)); } catch { continue; }
     for (const key of Object.keys(flattenKeys(parsed))) leaves.push(detectCasing(key.split('.').pop()));
-    if (entry.layout !== 'locale-dir') {
+    if (entry.layout === 'flat') {
       for (const [key, value] of Object.entries(parsed)) {
         if (value && typeof value === 'object') roots.push(detectCasing(key));
       }
@@ -561,8 +561,7 @@ function formatQuickMarkdown(result) {
     '',
     `## i18n Files: ${result.files.length}`,
     ...result.files.map(f => `- ${f}`),
-    ...(result.note ? ['', '## Note', result.note] : []),
-  ].join('\n');
+    ...(result.note ? ['', '## Note', result.note] : []),  ].join('\n');
 }
 
 function formatDeepMarkdown(result) {

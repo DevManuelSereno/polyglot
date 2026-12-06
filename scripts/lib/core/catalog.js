@@ -19,20 +19,22 @@ function loadFile(file) {
 }
 
 /**
- * Builds one flat catalog per locale. Module-per-file and flat files keep their
- * own roots; files in a locale folder are nested under their name (as
- * `order-details.json` → `OrderDetails` when the code uses that namespace).
+ * Builds one flat catalog per locale. Flat files keep their own roots; module
+ * files (in a locale folder, or in a module folder) are nested under the
+ * module's name (as `order-details.json` or `order-details/en.json` →
+ * `OrderDetails` when the code uses that namespace).
  */
-function buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace = false } = {}) {
+function buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace = false, fileInScope = () => true } = {}) {
   const catalogs = {};
   const origin = {}; // locale → key → file
   const emptyObjects = {}; // locale → key holding {} → file
+  const rootFiles = {}; // locale → top-level namespace → files that carry it
   for (const entry of entries) {
     let data;
     try { data = loadFile(entry.file); } catch (e) { errors.push(`${rel(entry.file)}: Parse error - ${e.message}`); continue; }
     if (data == null) continue;
     let prefix = '';
-    if (entry.layout === 'locale-dir') {
+    if (entry.layout !== 'flat') {
       const base = entry.module;
       const pascal = toPascal(base);
       const rootsInFile = Object.keys(data);
@@ -46,10 +48,24 @@ function buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace =
     for (const key of empty) holes[key] = entry.file;
     const catalog = (catalogs[entry.locale] = catalogs[entry.locale] || {});
     const from = (origin[entry.locale] = origin[entry.locale] || {});
+    const roots = (rootFiles[entry.locale] = rootFiles[entry.locale] || {});
     for (const [key, value] of Object.entries(flat)) {
-      if (key in catalog && from[key] !== entry.file) warnings.push(`${entry.locale}: "${key}" defined in ${rel(from[key])} and ${rel(entry.file)}`);
+      if (key in catalog && from[key] !== entry.file) {
+        const where = `"${key}" defined in ${rel(from[key])} and ${rel(entry.file)}`;
+        // Different text: the last file wins and the other text is lost
+        // With --changed (the hook) only a duplicate that touches a changed file is an error
+        if (JSON.stringify(catalog[key]) !== JSON.stringify(value) && (fileInScope(entry.file) || fileInScope(from[key]))) errors.push(`${entry.locale}: ${where} with different text; only the last one is used`);
+        else warnings.push(`${entry.locale}: ${where}`);
+      }
       catalog[key] = value;
       from[key] = entry.file;
+      if (!prefix && entry.layout !== 'flat') (roots[key.split('.')[0]] = roots[key.split('.')[0]] || new Set()).add(entry.file);
+    }
+  }
+  // A loader that merges files with object spread replaces a repeated top-level namespace whole
+  for (const [locale, roots] of Object.entries(rootFiles)) {
+    for (const [root, files] of Object.entries(roots)) {
+      if (files.size > 1) warnings.push(`${locale}: namespace "${root}" is in ${[...files].map(rel).join(' and ')}; a loader that merges files with object spread keeps only the last, so check how the project merges them`);
     }
   }
   return { catalogs, origin, emptyObjects };

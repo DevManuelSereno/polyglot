@@ -154,11 +154,23 @@ function validate() {
 
   const format = projectFormat();
   const isI18next = usesReactI18next();
-  const { catalogs, origin, emptyObjects } = buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace: isI18next });
-  const locales = Object.keys(catalogs).sort();
   const changed = options.changed ? changedFiles() : null;
-  const inScope = key => !options.namespaces.length || options.namespaces.some(ns => key === ns || key.startsWith(`${ns}.`));
   const fileChanged = f => !changed || changed.has(rel(f));
+  const { catalogs, origin, emptyObjects } = buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace: isI18next, fileInScope: fileChanged });
+  const locales = Object.keys(catalogs).sort();
+  const inScope = key => !options.namespaces.length || options.namespaces.some(ns => key === ns || key.startsWith(`${ns}.`));
+
+  // Modules (a file per module in a locale folder, or a folder per module): every language has every module
+  const moduleOf = new Map(entries.filter(e => e.module).map(e => [e.file, e.module]));
+  const modules = {}; // module → locale → files
+  for (const e of entries) if (e.module) ((modules[e.module] = modules[e.module] || {})[e.locale] = modules[e.module][e.locale] || []).push(e.file);
+  const lacks = new Set(); // "module\0locale", reported here rather than as one missing key per key
+  for (const [name, byLocale] of Object.entries(modules)) {
+    const lacking = locales.filter(l => !byLocale[l]);
+    if (!lacking.length) continue;
+    for (const l of lacking) lacks.add(`${name}\0${l}`);
+    if (Object.values(byLocale).flat().some(fileChanged)) errors.push(`module "${name}" has no file for ${lacking.join(', ')} (it has ${Object.keys(byLocale).sort().join(', ')})`);
+  }
 
   // Translation files: types, empty values, message syntax, missing keys, interpolation
   const allKeys = new Set(locales.flatMap(l => Object.keys(catalogs[l])));
@@ -223,6 +235,7 @@ function validate() {
       if (key in catalog || !inScope(key) || groupOf(key) || isUnder(key, broken)) continue;
       const owner = locales.find(l => key in catalogs[l]);
       const where = origin[owner][key];
+      if (lacks.has(`${moduleOf.get(where)}\0${locale}`)) continue;
       const sibling = path.join(path.dirname(where), path.basename(where).replace(owner, locale));
       if (changed && !changed.has(rel(where)) && !changed.has(rel(sibling))) continue;
       errors.push(`${locale}: Missing key "${key}" (present in ${owner})`);
@@ -303,7 +316,22 @@ function validate() {
       if (owner) (dynamic[owner] = dynamic[owner] || []).push(key);
       else orphans.push(key);
     }
-    const messages = orphans.map(k => `Orphan: "${k}" not found in code`).filter(isNew);
+    // A module of two or more keys, none of them used, is one line, not one per key
+    const moduleKeys = {}; // module → its keys, in any language
+    for (const locale of locales) {
+      for (const [key, file] of Object.entries(origin[locale])) {
+        const name = moduleOf.get(file);
+        if (name) (moduleKeys[name] = moduleKeys[name] || new Set()).add(key);
+      }
+    }
+    const orphanSet = new Set(orphans);
+    for (const [name, found] of Object.entries(moduleKeys)) {
+      const keys = [...found];
+      if (keys.length < 2 || !keys.every(k => orphanSet.has(k))) continue;
+      for (const k of keys) orphanSet.delete(k);
+      warnings.push(`module "${name}": none of its ${keys.length} keys is used in code`);
+    }
+    const messages = orphans.filter(k => orphanSet.has(k)).map(k => `Orphan: "${k}" not found in code`).filter(isNew);
     if (messages.length) {
       if (options.quiet) warnings.push(`${messages.length} key(s) in the catalog not found in code (run without --quiet to list)`);
       else warnings.push(...messages);

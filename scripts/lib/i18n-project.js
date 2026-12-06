@@ -8,6 +8,7 @@
  * Supported translation layouts (inside messages/, locales/, i18n/…):
  *   flat         messages/en.json, messages/pt-BR.json
  *   locale-dir   messages/en/common.json, messages/pt-br/page.json
+ *   module-dir   messages/orders/en.json, messages/orders/pt-br.json
  */
 
 

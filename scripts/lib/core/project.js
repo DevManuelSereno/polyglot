@@ -52,7 +52,7 @@ function findSourceFiles(root = '.') {
 /**
  * Translation files with their locale and layout.
  * Returns [{ file, dir, locale, layout, module }] — `module` is the file name
- * (locale-dir); null for flat files.
+ * (locale-dir) or the folder (module-dir); null for flat files.
  */
 function findTranslationFiles(dirs = TRANSLATION_DIRS) {
   const results = [];
@@ -67,6 +67,8 @@ function findTranslationFiles(dirs = TRANSLATION_DIRS) {
       let entry = null;
       if (isLocaleCode(base)) {
         if (path.dirname(file) === path.normalize(dir)) entry = { locale: base, layout: 'flat', module: null };
+        // <module>/<locale>.json; a folder above the module (the project) is ignored
+        else if (!isLocaleCode(parent)) entry = { locale: base, layout: 'module-dir', module: parent };
       } else if (isLocaleCode(parent)) {
         entry = { locale: parent, layout: 'locale-dir', module: base };
       }

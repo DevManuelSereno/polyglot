@@ -217,7 +217,7 @@ Smallest change only: replace strings, add hook/import if absent. Rules in [migr
 - Then either translate now (Phase 3D, if the user wants) or hand over the pending list: `pending-report.js --source <locale> --output <file>` writes a Markdown report with instructions that someone else can translate from
 - Tests that mock the i18n library with labels: add the new keys ([migrate.md](references/migrate.md#rule-4-tests-that-mock-the-i18n-library))
 - **Local**: edit the translation files
-- **Remote**: output keys/JSON for the user to upload to the TMS or bucket; list the changed files so the user knows what to publish (a key moved between files changes both)
+- **Remote**: output keys/JSON for the user to upload to the TMS or bucket; list the changed files so the user knows what to publish (a key moved between files changes both). Before editing a catalog that is published elsewhere, ask the user for the published version and compare its whole structure with the local file, so a stale local copy does not overwrite what is live
 
 ### Phase 7: Validate
 
@@ -231,7 +231,8 @@ Before reporting, run the full check on the target's namespaces:
 node ${CLAUDE_SKILL_DIR}/scripts/validate-keys.js --namespace <Namespace>
 ```
 
-- Reads every local layout (`messages/en.json`, `messages/en/*.json`)
+- Reads every local layout (`messages/en.json`, `messages/en/*.json`, `messages/orders/en.json`)
+- With modules (a file or a folder per module): an error when a module has no file for a language; a warning when none of the keys of a module with two or more keys is used in code (one line, not one per key)
 - Follows each translator variable, template keys (`t(`status.${s}`)`) and translators passed to column/schema factories
 - **Orphans** are keys not found in code: list them, do not delete without the user's approval
 - **Dynamic** namespaces (`t(variable)`, `t(MAP[id])`) are not orphans: check by hand which keys the variable can take

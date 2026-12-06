@@ -5,7 +5,7 @@ Go in order and stop at the first cause found. Confirm each with something you c
 | # | Question | How to check | If so |
 |---|----------|--------------|-------|
 | 1 | Is the text in the code at all? | Search the code for it, and run `find-hardcoded.js` on the folder | It was never migrated, or it is a fallback (`t(k) \|\| "…"`, `defaultValue`) |
-| 2 | Does the key exist in the catalog **the app loads**? | `validate-keys.js --namespace <NS>`; then read the request config or i18next init to see which files it loads and how it merges them | Add the key; a namespace loaded twice may be replaced by the later file |
+| 2 | Does the key exist in the catalog **the app loads**? | `validate-keys.js --namespace <NS>`; then read the request config or i18next init to see which files it loads and how it merges them | Add the key; a namespace loaded twice may be replaced by the later file (with object spread, the later one replaces the whole namespace: `validate-keys.js` reports the same key with different text as an error and a namespace in two files of one language as a warning) |
 | 3 | Does the file of **this language** exist, with a value? | Open it: missing key, empty string, text copied from the source | Run `pending-report.js` |
 | 4 | Does the loader override it? | Look for text assigned or merged after the files are loaded | Fix or remove the override |
 | 5 | Does the component keep its own dictionary or default labels? | Search the component (and the shared ones it renders) for `labels =`, `messages =`, a map by locale | Pass every label, or move the dictionary to the catalog |

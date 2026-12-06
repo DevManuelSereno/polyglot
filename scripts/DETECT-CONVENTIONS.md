@@ -44,6 +44,7 @@ Runs automatically when the skill loads. Detects:
 - Translation files, their layout and locales:
   - `flat` — `messages/en.json`
   - `locale-dir` — `messages/en/common.json`
+  - `module-dir` — `messages/orders/en.json` (a folder above the module is ignored)
 - Storage type: `local` or `remote` (see below)
 - The conventions file (`.claude/polyglot-conventions.md`) and whether it skips discovery
 

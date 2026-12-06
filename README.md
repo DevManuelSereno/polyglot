@@ -121,7 +121,7 @@ Or just ask naturally: *"Add i18n to my app"*, *"Migrate strings in Settings.tsx
 
 ### Convention Detection
 - Samples the target first (App Router paths with `[locale]` and `(group)` included)
-- Finds locales in `messages/en.json` and `messages/en/*.json`
+- Finds locales in `messages/en.json`, `messages/en/*.json` and `messages/orders/en.json`
 - Detects namespace depth and casing, translators passed to column/schema factories, `createXSchema(t)` factories and schemas with fixed messages
 - Detects storage from the runtime loader: local or remote
 - Asks for validation once; a `.claude/polyglot-conventions.md` counts as confirmed (no question, no subagent)
