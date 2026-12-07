@@ -49,9 +49,12 @@ When a string changes based on a count, use the pluralization mechanism detected
 
 Test each message with a count from every category of that language: a missing form only shows with the right number.
 
+`validate-keys.js` does part of this: a missing `_other` is an error, and any other category the language has is a warning (`"items" has no plural form for one`). It leaves out `many` in es, fr, it, pt and ca on purpose, because there it only covers millions. Add that form when the text changes for them (the noun takes "de" after millions: `1 000 000 de tareas`) and test with `1000000`; otherwise `other` is used.
+
 **Plural categories differ per locale — check zero.** The CLDR rules decide which category a number falls in, and they are not the same everywhere: in English `0` is `other` ("0 files"), in Portuguese and French `0` is `one` ("0 arquivo"). When replacing `` `${n} files` `` with a plural message:
 - Compare with the old text for `0`, `1` and `2` in each locale.
 - If the old text used the plural for zero, add an exact match in the locales where `0` is `one`: `{count, plural, =0 {# arquivos} one {# arquivo} other {# arquivos}}`.
+- With i18next suffix keys, add a `_zero` key: when `count` is `0` and `items_zero` exists, i18next uses it instead of the language's plural form, in any language (`"items_zero": "nenhum item", "items_one": "{{count}} item", "items_other": "{{count}} itens"`). It is the counterpart of `=0` in ICU. `validate-keys.js` accepts it.
 - Check with `new Intl.PluralRules(locale).select(0)`.
 
 **Good/Bad:**
@@ -172,6 +175,17 @@ When a translated string contains markup, links, or inline components, use the m
 **Good/Bad:**
 - **Bad**: `<p>{t('click')} <a>{t('here')}</a> {t('forHelp')}</p>` — sentence split, translator loses context
 - **Good**: `t('helpLink', { link: (chunks) => <a>{chunks}</a> })` — translator sees full sentence
+
+**react-i18next (`<Trans>`)**: the tags are written inside the key's text and the components are passed by name:
+
+```tsx
+// "helpLink": "Need help? Read the <link>guide</link>."
+<Trans i18nKey="helpLink" components={{ link: <a href="/help" /> }} />
+```
+
+- The tags are part of the text, so "a new key carries the original text" holds with them, and the sentence stays whole.
+- Named components need react-i18next 11.6.0 or later. Before that, number them: `"Read the <0>guide</0>"` with `components={[<a href="/help" />]}`.
+- Every language keeps the same tags: `validate-keys.js` warns when a tag or a link is lost (`tags or links differ`).
 
 ## Sub-Component Translation Patterns
 
