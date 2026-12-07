@@ -23,7 +23,7 @@ allowed-tools:
   - Glob
   - Edit
   - Write
-  - Bash(node *)
+  - Bash(node ${CLAUDE_SKILL_DIR}/scripts/*)
 paths:
   - "**/*.{tsx,jsx,vue,svelte,ts,js}"
   - "**/locales/**"

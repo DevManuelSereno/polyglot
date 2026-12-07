@@ -7,7 +7,6 @@ allowed-tools:
   - Read
   - Grep
   - Glob
-  - Bash(node *)
 ---
 
 Analyze the i18n setup in this project. Report findings with confidence levels and recommend a mode.

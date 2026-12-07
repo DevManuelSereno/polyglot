@@ -228,6 +228,7 @@ polyglot/
 ├── package.json             # npm test; js-yaml for YAML catalogs; Node ≥ 22
 ├── README.md
 ├── CHANGELOG.md
+├── SECURITY.md
 └── LICENSE
 ```
 
@@ -316,6 +317,10 @@ Full history in [CHANGELOG.md](CHANGELOG.md).
 - The 1.x versions were pre-releases
 
 ---
+
+## Security
+
+What the scripts and the hook do on your machine, and how to report a vulnerability in private: [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

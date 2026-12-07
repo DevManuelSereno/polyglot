@@ -41,6 +41,11 @@ detects are not covered yet (see the README).
 * **remote catalogs:** the remote catalog guide (`remote.md`), the example loader (`examples/remote-catalog`) and `remote-check.js`. Polyglot keeps detecting remote storage; publishing and runtime loading stay with the user
 * **ci:** the earlier workflows and the release-please setup
 
+### Security
+
+* `SECURITY.md`: how to report in private, what the scripts and the hook do on the machine (network only in `seo-snapshot.js`, `git` as the only program started, no deletion, no dynamic code) and what counts as a vulnerability; `tests/security.test.js` fails if the code stops matching it
+* the skill pre-approves only its own scripts (`Bash(node ${CLAUDE_SKILL_DIR}/scripts/*)`) instead of any `node` command, and the analysis subagent no longer pre-approves `node`
+
 ### Tests and CI
 
 * tests for the scripts, with fake projects (`npm test`), run on GitHub Actions on Linux and Windows with Node 22, 24 and 26; a test checks the links between the documents and that the versions match; ICU parsing has its own tests. There is no release automation
