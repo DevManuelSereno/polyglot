@@ -50,7 +50,7 @@ detects are not covered yet (see the README).
 * the README says what was tested and what was not, and no longer carries timings, token counts or compatibility claims that were never measured
 * README and examples use neutral sample domains (orders, invoices, contacts)
 
-## 1.6.0 (2026-11-04, pre-release)
+## 1.6.0 (2026-11-12, pre-release)
 
 ### Features
 
