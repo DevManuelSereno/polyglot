@@ -35,6 +35,10 @@ Safe refactoring of i18n keys and namespaces with mandatory impact analysis.
    - Risk level (Low/Medium/High)
 4. Report findings with confidence levels
 
+**It is a search, not a script**: nothing in the skill lists the usages for you. Search the whole project (`Grep` for the namespace, for each key and for the hook call that takes it), and say in the report what was searched (patterns and folders), so the confidence level can be checked.
+
+**"Namespace" depends on the setup.** With next-intl it is the argument of `useTranslations('Ns')`. With react-i18next, ask which one the project uses: (a) one `translation` namespace and keys grouped by prefix (`t('common.save')`, the `create.md` setup): renaming a group changes the keys in code and in every catalog; (b) real i18next namespaces (`useTranslation('common')`, one file or one top-level object each): the same, plus the `ns` option or the file name when the namespace is a file.
+
 **Output format:**
 ```
 ## Impact Analysis
@@ -121,8 +125,9 @@ Safe refactoring of i18n keys and namespaces with mandatory impact analysis.
 **Steps:**
 1. Run `validate-keys.js` to check translation file consistency (includes orphaned reference detection)
 2. Search for orphaned references (old key names still in code)
-3. Report any issues found
-4. If issues found, fix them or report to user
+3. Re-record the sources: `node ${CLAUDE_SKILL_DIR}/scripts/pending-report.js --source <locale> --record`. `.claude/polyglot-hashes.json` is keyed by key path, so after a rename it keeps the old paths and has none of the new ones, and a later change to a source text would not be flagged. The command drops the old entries and adds the new ones. Skip it when the project has no such file
+4. Report any issues found
+5. If issues found, fix them or report to user
 
 **Output format:**
 ```

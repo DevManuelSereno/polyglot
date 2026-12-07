@@ -29,6 +29,8 @@ node ${CLAUDE_SKILL_DIR}/scripts/pending-report.js --source <locale> --targets <
 | Order of keys and file formatting unchanged | `git diff --stat` and a read of the diff |
 | ICU messages parse | the project's parser (`intl-messageformat`), when it has one |
 
+**First run on a project that is already translated**: `pending-report.js` lists as "same as source" every text that is the same in both languages on purpose: brand and product names, acronyms, years, place names, technical terms people keep in English. Read the list once; do not translate what belongs there. Keep those with `--same "A,B"` and `--save-same`, which writes `.claude/polyglot-same.json`, so they leave the report. What stays in the list is what still needs translating.
+
 Then record which source each translation came from, so a later change of the source text is flagged:
 
 ```bash
@@ -45,12 +47,23 @@ Record only after translating and reviewing. `--record --accept-stale` marks fla
 |------|-------|
 | Plural | Categories of the language and a count for each ([patterns.md](patterns.md#pluralization)) |
 | Locale code | The same casing in routing, file names, stored preference and `<html lang>`; libraries may want `pt-BR` where the route says `pt-br` |
-| Registration | Every list of locales: routing config, middleware matcher, language switcher, sitemap, date and phone libraries, tests |
+| Registration | Every list of locales: routing config, middleware matcher, language switcher, sitemap, date and phone libraries, tests ([how to find them](#finding-every-list-of-locales)) |
 | Calendar and digits | The language's default calendar and numbering system may not be the app's ([patterns.md](patterns.md#formatting-dates-numbers-currencies)) |
 | Font | The loaded subsets cover the script (a Latin-only subset falls back to a system font) |
 | Right to left | `dir="rtl"` on the document, logical CSS properties (`margin-inline-start`, `start`/`end` classes), mirrored icons |
 | Width | German and Russian run longer, Chinese and Japanese shorter and wrap differently: buttons, tabs, table headers, mobile |
 | A language that shows up on its own | If locales are discovered from files, a file copied from another language appears as a new language with the wrong text |
 | Public site | `hreflang`, canonical, sitemap and whether the language is ready to be indexed ([seo.md](seo.md)); with next-intl add the language to the `pages` and `languages` of the sitemap helper ([create.md](create.md#seo-for-a-public-site-next-intl)) and capture and compare its pages |
+
+### Finding every list of locales
+
+Do not rely on the list above: search the code, outside the catalogs, for a language that already exists, by its code (`es-ES`) and by its URL prefix (`/es`, `"es"`). Every hit is a place to extend for the new language (`fr-FR`, `/fr`).
+
+The compiler only catches the typed ones (a `Record<Locale, …>` fails to build until the new language is in it). The rest fail in silence:
+- rewrites of static files in the framework config (a missing `/fr/llms.txt` rewrite answers 404, with no error at build time);
+- maps of language names, flags or greetings typed as `Record<string, …>`;
+- lists in tests and in docs.
+
+After registering, request one page of the new language and one static file (`/fr`, `/fr/llms.txt`), and read the `hreflang` of any language: the new one must be there.
 
 Layout, font and right to left are checked on screen. If that was not done, say so.
