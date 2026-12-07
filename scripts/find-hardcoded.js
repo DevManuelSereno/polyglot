@@ -7,7 +7,9 @@
  * visible attributes, toast and alert messages, label-like object fields,
  * validation messages and fallbacks that hide a missing key. It reads the code
  * with regular expressions: confirm each finding, and do not take an empty list
- * as proof that nothing is left.
+ * as proof that nothing is left. Text between two elements that starts with a
+ * comma or holds a backtick is taken as code (JSX values in an object), so a
+ * sentence starting that way right after a self-closing element is not found.
  *
  * Usage:
  *   node find-hardcoded.js [file or folder…]     (default: src, app or .)
@@ -74,6 +76,8 @@ const RULES = [
 
 // A word, not a symbol, a number or an entity
 const hasWords = text => /\p{L}{2,}/u.test(text.replace(/&#?\w+;/g, ''));
+// Between two elements, a comma or a backtick means JavaScript (`icon: <Star />, badge: <Badge />`), not text
+const looksLikeCode = text => /^[,;]/.test(text) || text.includes('`');
 // For object fields: identifiers and codes are not sentences
 const looksLikeProse = text => /\s/.test(text) || /^\p{Lu}\p{Ll}+[.!?:]?$/u.test(text);
 
@@ -93,6 +97,7 @@ for (const file of files) {
       const captured = m.slice(1).find(g => g !== undefined) || '';
       const text = captured.replace(/\s+/g, ' ').trim();
       if (!text || !hasWords(text) || same.has(text) || (prose && !looksLikeProse(text))) continue;
+      if (kind === 'jsx text' && looksLikeCode(text)) continue;
       const at = m.index + m[0].indexOf(captured) + captured.length - captured.trimStart().length;
       const line = code.slice(0, at).split('\n').length;
       if ((lines[line - 1] || '').includes('i18n-ignore')) continue;

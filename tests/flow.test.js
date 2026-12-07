@@ -191,6 +191,29 @@ test('hardcoded: Vue and Svelte templates are read, bound attributes are not', t
   assert.match(r.out, /3 candidate/);
 });
 
+test('hardcoded: JSX used as values in an object is code, not text', t => {
+  const dir = project(t, {
+    'src/a.tsx': `const items = [
+  {
+    icon: <Star size={20} />,
+    badge: <Badge />,
+    action: <Button onClick={go} />,
+    href: \`/item/\${id}\`,
+  },
+];
+`,
+  });
+  const r = run('find-hardcoded.js', [], dir);
+  assert.equal(r.code, 0, r.out);
+});
+
+test('hardcoded: text after a self-closing element is still found', t => {
+  const dir = project(t, { 'src/a.tsx': '<button><Icon />Save changes</button>' });
+  const r = run('find-hardcoded.js', [], dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /"Save changes"/);
+});
+
 test('baseline: a new language does not bring old problems back', t => {
   const dir = project(t, {
     ...nextIntl,
