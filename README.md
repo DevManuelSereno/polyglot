@@ -246,7 +246,7 @@ The same tests run on GitHub Actions on every push, on Linux and Windows. The in
 ## Tested with
 
 - **The agent:** Claude Code, on Windows. Other agents that read `SKILL.md` and run Node scripts may work; none was tried.
-- **The scripts:** `npm test` on Linux and Windows with Node 22, 24 and 26 (GitHub Actions), and on Windows with Node 24.
+- **The scripts:** `npm test` on GitHub Actions on Linux with Node 22, 24 and 26 and on Windows with Node 22 and 26, and locally on Windows with Node 24.
 - **Real builds:** Next.js 16.5 with next-intl 4.16 (create, migrate, rename, a new language and the SEO recipes, served and captured, with the default prefix and with `as-needed` and custom prefixes) and React with Vite 7 and react-i18next 18 (create, migrate, rename and a new language; build only, not opened in a browser).
 - **A translated project:** the validator, the pending report and the hardcoded-text search were run, read only, on a real Next.js site with three languages.
 - **Not tested:** the other libraries, the Next.js Pages Router, a run with no user from start to end, and how a search engine treats the published tags.

@@ -38,7 +38,7 @@ detects are not covered yet (see the README).
 ### Removed
 
 * **translate:** the Python machine translation tool (`translate.py`, its tests, wrappers and `requirements.txt`). It rewrote the whole target file, turned arrays and numbers into strings, could break ICU syntax and added `_draft` keys to the catalog. The agent translates in the files
-* **remote catalogs:** the remote catalog guide (`remote.md`), the example loader (`examples/remote-catalog`) and `remote-check.js`. Polyglot keeps detecting remote storage; publishing and runtime loading stay with the user
+* **remote catalogs:** no tooling to mirror or publish a remote catalog. The 1.6.0 notes below describe a guide, an example loader and a `remote-check.js` that are not in this repository's history. Polyglot keeps detecting remote storage; publishing and runtime loading stay with the user
 * **ci:** the earlier workflows and the release-please setup
 
 ### Security
@@ -48,7 +48,7 @@ detects are not covered yet (see the README).
 
 ### Tests and CI
 
-* tests for the scripts, with fake projects (`npm test`), run on GitHub Actions on Linux and Windows with Node 22, 24 and 26; a test checks the links between the documents and that the versions match; ICU parsing has its own tests. There is no release automation
+* tests for the scripts, with fake projects (`npm test`), run on GitHub Actions on Linux with Node 22, 24 and 26 and on Windows with Node 22 and 26; a test checks the links between the documents and that the versions match; ICU parsing has its own tests. There is no release automation
 
 ### Documentation
 
@@ -61,7 +61,7 @@ detects are not covered yet (see the README).
 
 * **detection:** `--target` samples the target first (App Router paths included); locales in locale folders; storage from the runtime loader (`local`, `remote`); namespace depth and casing; translators passed to factories; `createXSchema(t)` and fixed messages
 * **validation:** `validate-keys.js` rewritten — every layout, translator variables, template keys, translators passed across files, dynamic keys; ICU arguments by name; `--namespace`, `--param`, `--changed`; the Stop hook blocks only on errors in changed files
-* **remote catalogs:** `remote.md`, an example loader (`examples/remote-catalog`), `remote-check.js` (what to republish, moved keys, remote vs mirror) — removed in 2.0.0
+* **remote catalogs:** `remote.md`, an example loader (`examples/remote-catalog`), `remote-check.js` (what to republish, moved keys, remote vs mirror) — announced in these notes, but not in this repository's history
 * **migrate:** `migrate.md` checklist and rules — file origin, labels passed by prop, validation messages that reach the screen, `toFixed` and fixed locales, date inputs, library locale codes, shared components; a new key keeps the original text
 * **patterns:** `useFormatter` time-zone prerequisite, zero in ICU plurals per locale, date inputs (`examples/date-input`), explicit locale import maps
 * **translate:** Claude translates by default; `pending-report.js`; review of existing translations; `translate.py` optional — removed in 2.0.0
