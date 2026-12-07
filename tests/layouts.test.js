@@ -186,6 +186,34 @@ test('modules: the hook looks at a module only when one of its files changed', t
   assert.match(touched.out, /module "users" has no file for pt-BR/);
 });
 
+// A module folder that is not named after its namespace
+
+const members = {
+  ...nextIntl,
+  'src/page.tsx': "import { useTranslations } from 'next-intl';\nexport default function P() {\n  const t = useTranslations('Users');\n  return <div>{t('title')}{t('invite')}</div>;\n}\n",
+  'messages/members/en.json': { title: 'Users', invite: 'Invite a user' },
+  'messages/members/pt-BR.json': { title: 'Usuários', invite: 'Convidar um usuário' },
+};
+
+test('namespace: a folder not named after its namespace gives a hint, and module-namespaces fixes it', t => {
+  const dir = project(t, members);
+  const guessed = run('validate-keys.js', ['--no-baseline'], dir);
+  assert.equal(guessed.code, 1, guessed.out);
+  assert.match(guessed.out, /"Users\.title" used in .* but missing from the catalog \(module "members" may hold Users\.\*: map it with module-namespaces: members=Users\)/);
+
+  write(dir, { '.claude/polyglot-conventions.md': '---\nmodule-namespaces: members=Users\n---\n' });
+  const mapped = run('validate-keys.js', ['--no-baseline'], dir);
+  assert.equal(mapped.code, 0, mapped.out);
+  assert.doesNotMatch(mapped.out, /module "members"/);
+});
+
+test('namespace: no hint when the module does not hold what is missing', t => {
+  const dir = project(t, { ...members, 'messages/members/en.json': { other: 'x', more: 'y' }, 'messages/members/pt-BR.json': { other: 'x', more: 'y' } });
+  const r = run('validate-keys.js', ['--no-baseline'], dir);
+  assert.match(r.out, /"Users\.title" used in/);
+  assert.doesNotMatch(r.out, /may hold/);
+});
+
 // The same key in two files of one language
 
 const shared = (en, pt) => ({

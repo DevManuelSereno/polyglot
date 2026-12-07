@@ -304,7 +304,7 @@ This layout replaces `app/layout.tsx`: move the pages into `app/[locale]/`. Meta
 
 #### SEO for a public site (next-intl)
 
-Skip it for an app behind a login. For a site meant to be indexed, capture the pages with [seo-snapshot.js](seo.md#before-and-after-a-change) **before** moving anything, then apply this and compare. The checklist is [seo.md](seo.md); this is how to get there in next-intl. Built and served with Next.js 16.5.0 and next-intl 4.16.3; check the installed versions.
+Skip it for an app behind a login or a client-rendered SPA ([seo.md](seo.md)). For a site meant to be indexed, capture the pages with [seo-snapshot.js](seo.md#before-and-after-a-change) **before** moving anything, then apply this and compare. The checklist is [seo.md](seo.md); this is how to get there in next-intl. Built and served with Next.js 16.5.0 and next-intl 4.16.3; check the installed versions.
 
 1. **One source of `hreflang`.** The middleware sends a `Link` header with `hreflang` by default, and its `x-default` points to `/`, which redirects. Turn it off and publish the tags from the metadata (`alternateLinks` is documented in next-intl's routing configuration). The same file can turn off detection by `Accept-Language` and cookie, so the URL alone decides the language (`/` still redirects to the default language):
 

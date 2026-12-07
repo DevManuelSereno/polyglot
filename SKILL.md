@@ -96,6 +96,13 @@ node ${CLAUDE_SKILL_DIR}/scripts/detect-conventions.js --quick
 - Always preserve `{interpolation}` variables and ICU syntax from source
 - Fixing an existing translation is a proposal; apply after approval
 
+### Without a user to confirm
+
+A scheduled or autonomous run has nobody to answer the confirmations above. Do not skip them and do not guess:
+- **The request already covers the gate** when it names the choice or the action ("create i18n with react-i18next in en and pt-BR"): go on, and say in the report what was taken as authorization.
+- **A choice with a documented default** (the library for the framework, the detected conventions): use the default and list it in the report as an assumption.
+- **A change the request does not cover** (applying a refactor, fixing an existing translation, deleting an orphan key, anything to publish in a bucket or TMS): do not apply it. Hand over the preview or the proposal and stop.
+
 ## Workflow
 
 ### Phase 1: Discover
@@ -119,6 +126,7 @@ Load this skill at the start of every target (each module, page or batch), not o
 - **Quote the target**: App Router paths (`src/app/[locale]/(group)/page`) lose their segments otherwise. If the argument reached you mangled (e.g. `/orders`), the script still resolves it by suffix and warns.
 - The target's files are sampled first (including column/schema factories that receive a translator), then the sample is filled from across the project
 - Reports: namespace depth with root and leaf casing, hook usage (call the hook / receive a translator / pass one along), schemas (`createXSchema(t)` factories and schemas with fixed messages to review), storage
+- A project that has the library and no file using it yet (just created) answers with `filesAnalyzed: 0` and a warning, exit 0: take the conventions from [create.md](references/create.md) and report them as assumptions. With no library either, it exits 1: use Create mode
 
 **Step 4: Present to User** (only without a conventions file)
 - Show detected conventions and ask: "Do these conventions match your project? [Y/n/edit]"
@@ -142,11 +150,11 @@ Low confidence and no conventions file → invoke `/i18n-analyzer`. If you alrea
 Follow [create.md](references/create.md):
 0. Public site already running? Capture what its pages publish **before** touching it (`seo-snapshot.js capture`, see [seo.md](references/seo.md))
 1. Recommend library based on framework
-2. Install dependencies
+2. Install dependencies (`npm install` and the like ask for permission: the frontmatter pre-approves only the reading and editing tools and `node` scripts)
 3. Create config + translation files
 4. Add provider to app root
 5. Create example component
-6. **SEO phase, required for a public site meant to be indexed** (recipes for next-intl in create.md): build, serve the production build, capture the same pages and run `seo-snapshot.js compare`; explain every `lost` and `changed` line; check the rest of [seo.md](references/seo.md) and report each item as passed, failed or not checked. For an app behind a login, say it was skipped and why.
+6. **SEO phase, required for a public site meant to be indexed** (recipes for next-intl in create.md): build, serve the production build, capture the same pages and run `seo-snapshot.js compare`; explain every `lost` and `changed` line; check the rest of [seo.md](references/seo.md) and report each item as passed, failed or not checked. For an app behind a login, or a client-rendered SPA with no URL per language (`seo-snapshot.js` reads the served HTML without running JavaScript), say it was skipped and why.
 
 Adding a language later to a public site repeats step 6 for the new language ([translate.md](references/translate.md)).
 

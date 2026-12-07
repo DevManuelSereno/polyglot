@@ -42,4 +42,12 @@ function usesReactI18next() {
   return !('next-intl' in deps) && ['i18next', 'react-i18next', 'next-i18next'].some(d => d in deps);
 }
 
-module.exports = { projectFormat, usesReactI18next };
+const LIBRARIES = ['next-intl', 'i18next', 'react-i18next', 'next-i18next', 'react-intl', 'vue-i18n', 'svelte-i18n', '@lingui/core', '@angular/localize'];
+
+/** False when package.json is missing or lists no i18n library: the format is then only assumed. */
+function libraryFound() {
+  const deps = dependencies();
+  return LIBRARIES.some(d => d in deps);
+}
+
+module.exports = { projectFormat, usesReactI18next, libraryFound };

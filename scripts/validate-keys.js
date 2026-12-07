@@ -56,7 +56,7 @@ const { buildCatalogs } = require('./lib/core/catalog');
 const { nodesOf, compareShapes, isUnder } = require('./lib/core/shape');
 const { changedFiles } = require('./lib/core/git');
 const { BASELINE_PATH, readState, writeState } = require('./lib/core/state');
-const { projectFormat, usesReactI18next } = require('./lib/formats');
+const { projectFormat, usesReactI18next, libraryFound } = require('./lib/formats');
 const { findTranslatorVars } = require('./lib/adapters/translators');
 const { collectUsage } = require('./lib/adapters/usage');
 const reactI18next = require('./lib/adapters/react-i18next');
@@ -102,6 +102,7 @@ const distinct = list => [...new Set(list.split(', ').map(part => part.replace(/
 const fingerprint = message => message
   .replace(/\\/g, '/')
   .replace(/ used in .* but missing/, ' used but missing')
+  .replace(/ \(module "[^"]+" may hold [^)]*\)$/, '')
   .replace(/ \(present in [^)]+\)$/, '')
   .replace(/ — \S+ has text$/, '')
   .replace(/((?:type|list size|arguments|tags or links) differs?) — (.*)$/, (_, what, list) =>
@@ -154,9 +155,13 @@ function validate() {
 
   const format = projectFormat();
   const isI18next = usesReactI18next();
+  if (!libraryFound()) warnings.push('No i18n library found in package.json: ICU (next-intl) is assumed. Run it from the folder that has package.json; with i18next the plural and variable checks would be wrong');
   const changed = options.changed ? changedFiles() : null;
   const fileChanged = f => !changed || changed.has(rel(f));
-  const { catalogs, origin, emptyObjects } = buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace: isI18next, fileInScope: fileChanged });
+  // `module-namespaces: members=Users, team=Teams` in the conventions file
+  const moduleNamespaces = Object.fromEntries(String(fields['module-namespaces'] || '').split(',')
+    .map(pair => pair.split('=').map(s => s.trim())).filter(([from, to]) => from && to));
+  const { catalogs, origin, emptyObjects } = buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace: isI18next, fileInScope: fileChanged, moduleNamespaces });
   const locales = Object.keys(catalogs).sort();
   const inScope = key => !options.namespaces.length || options.namespaces.some(ns => key === ns || key.startsWith(`${ns}.`));
 
@@ -285,9 +290,32 @@ function validate() {
   const isDefined = key => allKeys.has(key) || [...allKeys].some(k => k.startsWith(`${key}.`)) || [...groups.values()].some(g => g.call === key);
   const changedCode = files => !changed || [...files].some(f => changed.has(f));
 
-  for (const [key, where] of used) {
-    if (!inScope(key) || isDefined(key) || !changedCode(where)) continue;
-    errors.push(`Code: "${key}" used in ${[...where].join(', ')} but missing from the catalog`);
+  const missing = [...used].filter(([key, where]) => inScope(key) && !isDefined(key) && changedCode(where));
+  // A module whose folder is not its namespace: the keys code asks for under one root are all in an unused module
+  const usedRoots = new Set([...used.keys()].map(key => key.split('.')[0]));
+  const moduleLeaves = {}; // module → { root, leaves } from the keys it holds
+  for (const locale of locales) {
+    for (const [key, file] of Object.entries(origin[locale])) {
+      const name = moduleOf.get(file);
+      if (!name) continue;
+      const [root, ...rest] = key.split('.');
+      const held = (moduleLeaves[name] = moduleLeaves[name] || { root, leaves: new Set() });
+      held.leaves.add(rest.join('.'));
+    }
+  }
+  const missingUnder = {};
+  for (const [key] of missing) {
+    const [root, ...rest] = key.split('.');
+    (missingUnder[root] = missingUnder[root] || []).push(rest.join('.'));
+  }
+  const hintFor = key => {
+    const root = key.split('.')[0];
+    const found = Object.entries(moduleLeaves).find(([, held]) => held.root !== root && !usedRoots.has(held.root)
+      && missingUnder[root].every(rest => held.leaves.has(rest)));
+    return found ? ` (module "${found[0]}" may hold ${root}.*: map it with module-namespaces: ${found[0]}=${root})` : '';
+  };
+  for (const [key, where] of missing) {
+    errors.push(`Code: "${key}" used in ${[...where].join(', ')} but missing from the catalog${hintFor(key)}`);
   }
   for (const [key, where] of unresolved) {
     if (!changedCode(where)) continue;

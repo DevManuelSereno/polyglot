@@ -2,7 +2,7 @@
 
 What a public site in several languages has to get right so that each language can be found, shown to the right reader and quoted correctly. It is checked on the **published HTML and response headers**, so it holds for any i18n library.
 
-**When to use it**: public pages meant to be indexed. For an application behind a login, an internal tool or an API, say it was skipped and why.
+**When to use it**: public pages meant to be indexed. For an application behind a login, an internal tool, an API, or a client-rendered SPA with no URL per language (the checks read the served HTML, and a page that only fills a `<div id="root">` with JavaScript shows nothing to read), say it was skipped and why.
 
 **How to read the "Basis" column**: a name links to the rule's source (read in December 2026; rules change, so check the source when a decision depends on it). **Practice** means a recommendation of this guide, with no rule behind it.
 

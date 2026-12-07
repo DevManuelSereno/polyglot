@@ -514,7 +514,22 @@ function runDeepDetection() {
     const step = Math.max(1, Math.floor(rest.length / Math.max(1, options.files - sample.length)));
     for (let i = 0; i < rest.length && sample.length < options.files; i += step) sample.push(rest[i]);
   }
-  if (sample.length === 0) { console.error('No files with i18n usage found.'); process.exit(1); }
+  if (sample.length === 0) {
+    const library = detectLibrary(i18nFiles);
+    // A library installed and nothing using it yet (a new project) is not a failure
+    if (library.score >= 1) {
+      return {
+        target,
+        filesAnalyzed: 0,
+        library: library.name,
+        locales: summarizeTranslationFiles(findTranslationFiles()).locales,
+        conventions: null,
+        warnings: [...warnings, `No file uses i18n yet: take the conventions from references/create.md (namespaces, key casing, hook) and report them as assumptions`],
+      };
+    }
+    console.error('No files with i18n usage found and no i18n library detected: use Create mode (references/create.md).');
+    process.exit(1);
+  }
   console.error(`Analyzing ${sample.length} files${target && target.path ? ` (target: ${target.path})` : ''}...`);
 
   const entries = findTranslationFiles();
@@ -566,6 +581,7 @@ function formatQuickMarkdown(result) {
 
 function formatDeepMarkdown(result) {
   const c = result.conventions;
+  if (!c) return ['# Convention Detection Report', '', `Library: ${result.library}`, '', ...result.warnings.map(w => `- ${w}`)].join('\n');
   const lines = ['# Convention Detection Report', ''];
   if (result.target) lines.push(`Target: ${result.target.path || `not found (${result.target.input})`}`, '');
   lines.push(`Library: ${c.library}`);

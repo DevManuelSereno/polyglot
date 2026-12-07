@@ -81,6 +81,7 @@ skip-discovery: true
 - `namespace-pattern` — flat, nested, module.section.key
 - `sub-components` — direct or prop-drilling
 - `locales` — comma-separated list of active locales
+- `module-namespaces` — `folder=Namespace` pairs, comma-separated, for modules whose folder or file is not named after the namespace the code uses (`members=Users`). Without it the namespace is guessed from the name, and `validate-keys.js` reports false errors; its message suggests the pair when it finds one. Not for a file that already carries the namespace as its top-level key
 
 ### Benefits
 

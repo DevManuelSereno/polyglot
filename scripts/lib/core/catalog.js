@@ -22,9 +22,10 @@ function loadFile(file) {
  * Builds one flat catalog per locale. Flat files keep their own roots; module
  * files (in a locale folder, or in a module folder) are nested under the
  * module's name (as `order-details.json` or `order-details/en.json` →
- * `OrderDetails` when the code uses that namespace).
+ * `OrderDetails` when the code uses that namespace). `moduleNamespaces` maps a
+ * module whose name is not its namespace.
  */
-function buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace = false, fileInScope = () => true } = {}) {
+function buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace = false, fileInScope = () => true, moduleNamespaces = {} } = {}) {
   const catalogs = {};
   const origin = {}; // locale → key → file
   const emptyObjects = {}; // locale → key holding {} → file
@@ -38,7 +39,9 @@ function buildCatalogs(entries, codeRoots, errors, warnings, { fileIsNamespace =
       const base = entry.module;
       const pascal = toPascal(base);
       const rootsInFile = Object.keys(data);
-      prefix = fileIsNamespace ? base
+      // A namespace declared in the conventions file (`module-namespaces: members=Users`) wins over the guess
+      prefix = base in moduleNamespaces ? moduleNamespaces[base]
+        : fileIsNamespace ? base
         : rootsInFile.length === 1 && codeRoots.has(rootsInFile[0]) ? ''
         : codeRoots.has(pascal) ? pascal : codeRoots.has(base) ? base : base === 'index' ? '' : base;
     }

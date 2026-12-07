@@ -171,6 +171,29 @@ test('detect: useExtracted is reported, and only then', t => {
   assert.doesNotMatch(run('detect-conventions.js', ['--quick'], plain).out, /useExtracted/);
 });
 
+test('detect: a project with the library and no usage yet is not a failure', t => {
+  const dir = project(t, { ...nextIntl, 'src/page.tsx': 'export default function P() { return null }', 'messages/en.json': { a: 'A' } });
+  const r = run('detect-conventions.js', ['--target', 'src'], dir);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /No file uses i18n yet/);
+  assert.match(r.out, /create\.md/);
+});
+
+test('detect: no library and no usage still fails, and points to Create', t => {
+  const dir = project(t, { 'package.json': { dependencies: {} }, 'src/page.tsx': 'export default function P() { return null }' });
+  const r = run('detect-conventions.js', ['--target', 'src'], dir);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /Create mode/);
+});
+
+test('validate: no library in package.json is said, not silent', t => {
+  const files = { 'messages/en.json': { a: 'A' }, 'messages/pt.json': { a: 'B' } };
+  const none = run('validate-keys.js', ['--no-baseline'], project(t, files));
+  assert.match(none.out, /No i18n library found in package\.json: ICU \(next-intl\) is assumed/);
+  const known = run('validate-keys.js', ['--no-baseline'], project(t, { ...files, ...nextIntl }));
+  assert.doesNotMatch(known.out, /No i18n library found/);
+});
+
 // Found in review
 
 test('hardcoded: "/*" inside a string does not swallow what follows', t => {
