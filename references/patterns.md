@@ -146,6 +146,30 @@ Remove the fallback and add the key to every catalog. When a key is legitimately
 | Does the key exist? | `t.has('key')` | `i18n.exists('ns:key')` |
 | Fallback text | none per call; fallback messages in the request config | `t('key', { defaultValue })` (the text stays in the code, outside the catalogs) |
 
+### next-intl: a missing key falls back to the default language
+
+By default a key missing in a language shows `Namespace.key` on the page. To show the default language's text instead, merge the default catalog under the requested one in `getRequestConfig`:
+
+```ts
+type Messages = { [key: string]: string | Messages };
+
+function merge(base: Messages, override: Messages): Messages {
+  const out: Messages = { ...base };
+  for (const [key, value] of Object.entries(override)) {
+    const current = out[key];
+    out[key] = typeof value === 'object' && typeof current === 'object' ? merge(current, value) : value;
+  }
+  return out;
+}
+
+// inside getRequestConfig
+const fallback = (await import(`../../messages/${routing.defaultLocale}.json`)).default;
+const messages = (await import(`../../messages/${locale}.json`)).default;
+return { locale, messages: merge(fallback, messages) };
+```
+
+Checked on a build: with a key removed from one language the page showed `TaskList.done`; with the merge it showed the default language's "Mark as done", and the `MISSING_MESSAGE` error of the build was gone. The trade: nobody sees a raw key any more, **and nobody sees a missing translation in production either**. `validate-keys.js` still reports it (`Missing key`), so keep running it. Do not use it to avoid translating.
+
 ### Codes that come from an API
 
 `t(`status.${code}`)` works only while every code has a key. Before migrating, list the possible values (types, API docs, schema), add one key per value, keep the old keys when new codes appear, and guard lists that can grow:

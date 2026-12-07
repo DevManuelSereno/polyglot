@@ -64,6 +64,8 @@ The compiler only catches the typed ones (a `Record<Locale, …>` fails to build
 - maps of language names, flags or greetings typed as `Record<string, …>`;
 - lists in tests and in docs.
 
+Where you can, make the list derive from the routing instead of repeating it: keep the URL prefix of each language in one file that the routing and the framework config both read (`create.md`, step 5 of the SEO recipe), so a new language is one line there and the lists built from it need no registration.
+
 After registering, request one page of the new language and one static file (`/fr`, `/fr/llms.txt`), and read the `hreflang` of any language: the new one must be there.
 
 Layout, font and right to left are checked on screen. If that was not done, say so.

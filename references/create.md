@@ -344,13 +344,21 @@ export function alternatesFor(locale: string, href: string) {
   };
 }
 
+const ogLocale = (locale: string) => locale.replace('-', '_');
+
 export function pageMetadata(locale: string, href: string, text: { title: string; description: string }): Metadata {
   const alternates = alternatesFor(locale, href);
   const image = { url: getPathname({ locale, href: '/og' }), width: 1200, height: 630, alt: text.title };
   return {
     ...text,
     alternates,
-    openGraph: { ...text, url: alternates.canonical, locale: locale.replace('-', '_'), images: [{ ...image, type: 'image/png' }] },
+    openGraph: {
+      ...text,
+      url: alternates.canonical,
+      locale: ogLocale(locale),
+      alternateLocale: routing.locales.filter((l) => l !== locale).map(ogLocale), // og:locale:alternate
+      images: [{ ...image, type: 'image/png' }],
+    },
     twitter: { card: 'summary_large_image', ...text, images: [image] },
   };
 }
@@ -374,7 +382,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 ```
 
-The layout only sets `metadataBase: new URL(SITE)` and `<html lang={locale}>` (add `dir` for right-to-left languages): the `title` and `description` it had before move to the pages. With `localePrefix: 'always'` (the default) every language, the default one included, has its own URL, and `x-default` names the default language's. This recipe was built and served only with `'always'`: with `'as-needed'` (the default language without a prefix) check `getPathname` and the `x-default` line by capturing the pages before and after, as in step 7.
+The layout only sets `metadataBase: new URL(SITE)` and `<html lang={locale}>` (add `dir` for right-to-left languages): the `title` and `description` it had before move to the pages. With `localePrefix: 'always'` (the default) every language, the default one included, has its own URL, and `x-default` names the default language's. The recipe was built and served with `'always'` and with `'as-needed'` (the default language without a prefix, the others with a prefix of your choice): `getPathname`, the canonical, the `hreflang` and the sitemap come out right in both, and only the `llms.txt` (step 5) needs more with `'as-needed'`.
 
 3. **`og:image` per language, from a route handler.** `opengraph-image` with `generateImageMetadata` and `getTranslations` failed the build here (`headers()` inside `generateStaticParams`). A route handler under the locale, referenced from the metadata as above, built and served:
 
@@ -424,9 +432,64 @@ export default function robots(): MetadataRoute.Robots {
 
 5. **`llms.txt` per language** (optional, see [seo.md](seo.md#5-answer-engines-and-ai-features-geo-aeo)): a route handler at `src/app/[locale]/llms.txt/route.ts` answers `/en/llms.txt` and `/pt-BR/llms.txt` with text in that language. No change to the `matcher`.
 
-6. **A language that is not ready**: leave it out of the `pages` loop in the sitemap and of `languages`, and add `robots: { index: false }` to its pages' metadata, until its pages are translated.
+   That holds with `'always'` and a prefix equal to the locale code. With **`'as-needed'`**, or a prefix that is not the code (`/pt` for `pt-BR`), the proxy does not act on a path with a dot, so the default language's `/llms.txt` answers 404 and `/pt/llms.txt` reaches the handler with `locale = 'pt'`, which is not a locale: without a check it answers **200 with the default language's text**. Map each prefix in `next.config.ts`, read from one file that the routing also reads, and have the handler refuse a locale it does not know:
 
-7. **Check.** Build, serve the production build, capture the same pages in each language and compare as in [seo.md](seo.md#before-and-after-a-change). A new `og:image` URL shows as `changed`, and the hash that Next adds to an `opengraph-image` URL changes whenever the image does: read both as intended.
+```ts
+// src/i18n/prefixes.ts: the prefix of each language except the default one
+export const prefixes = { 'pt-BR': '/pt', es: '/es' } as const;
+// src/i18n/routing.ts: localePrefix: { mode: 'as-needed', prefixes }
+```
+
+```ts
+// next.config.ts
+import { prefixes } from './src/i18n/prefixes';
+
+const nextConfig: NextConfig = {
+  async rewrites() {
+    return [
+      { source: '/llms.txt', destination: '/en/llms.txt' }, // the default language
+      ...Object.entries(prefixes).map(([locale, prefix]) => ({ source: `${prefix}/llms.txt`, destination: `/${locale}/llms.txt` })),
+    ];
+  },
+};
+```
+
+```ts
+// src/app/[locale]/llms.txt/route.ts, first lines of GET
+const { locale } = await params;
+if (!hasLocale(routing.locales, locale)) return new Response('Not found', { status: 404 });
+```
+
+   Checked: `/llms.txt`, `/pt/llms.txt` and `/es/llms.txt` answer each in its language and `/xx/llms.txt` answers 404. The paths named by the locale code (`/pt-BR/llms.txt`, `/en/llms.txt`) still answer too, as a duplicate that no page, sitemap or `llms.txt` links to.
+
+6. **Structured data (JSON-LD) in the page's language**: the same texts the page shows and `inLanguage` ([seo.md](seo.md#4-structured-data-json-ld)):
+
+```tsx
+// src/components/json-ld.tsx, rendered in the home page
+import { getLocale, getTranslations } from 'next-intl/server';
+import { alternatesFor } from '@/i18n/seo';
+
+export async function JsonLd() {
+  const locale = await getLocale();
+  const t = await getTranslations('Metadata');
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: t('title'),
+    description: t('description'),
+    url: alternatesFor(locale, '/').canonical,
+    inLanguage: locale,
+  };
+  // "<" is escaped so that a text can never close the script tag
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />;
+}
+```
+
+   `seo-snapshot.js` shows the type and `inLanguage` of each page. Add types (`Person`, `FAQPage`…) only for what the page really shows.
+
+7. **A language that is not ready**: leave it out of the `pages` loop in the sitemap and of `languages`, and add `robots: { index: false }` to its pages' metadata, until its pages are translated.
+
+8. **Check.** Build, serve the production build, capture the same pages in each language and compare as in [seo.md](seo.md#before-and-after-a-change). A new `og:image` URL shows as `changed`, and the hash that Next adds to an `opengraph-image` URL changes whenever the image does: read both as intended.
 
 ### react-i18next
 
