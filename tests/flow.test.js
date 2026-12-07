@@ -214,6 +214,51 @@ test('hardcoded: text after a self-closing element is still found', t => {
   assert.match(r.out, /"Save changes"/);
 });
 
+test('hardcoded: a message passed to a setter is found, a code is not', t => {
+  const dir = project(t, { 'src/a.tsx': "setError('Title must have at least 3 characters')\nsetStatus('loading')\nshowToast('Saved, well done!')\nnotify('Done')\n" });
+  const r = run('find-hardcoded.js', [], dir);
+  assert.match(r.out, /"Title must have at least 3 characters"/);
+  assert.match(r.out, /"Saved, well done!"/);
+  assert.doesNotMatch(r.out, /loading/);
+});
+
+test('hardcoded: text inside a child expression (ternary, && and ||) is found, a class name is not', t => {
+  const dir = project(t, {
+    'src/a.tsx': [
+      '<p>{n === 1 ? \'1 task left\' : `${n} tasks left`}</p>',
+      '<div className={open ? \'is open\' : \'is closed\'} />',
+      '<span>{ready && \'Ready to go\'}</span>',
+      '<span>{name || \'Anonymous user\'}</span>',
+    ].join('\n'),
+  });
+  const r = run('find-hardcoded.js', [], dir);
+  for (const text of ['1 task left', '${n} tasks left', 'Ready to go', 'Anonymous user']) assert.ok(r.out.includes(`"${text}"`), `${text}\n${r.out}`);
+  assert.doesNotMatch(r.out, /is open|is closed/);
+});
+
+test('hardcoded: .html files are read, without scripts, styles and comments', t => {
+  const dir = project(t, {
+    'index.html': '<html><head><title>Tasks board</title><script>var a = "Not text here"; if (1 > 0) {}</script>\n<style>.a::after{content:"Style text"}</style></head>\n<body><!-- A comment here --><h1>Welcome home</h1><input placeholder="Your name"></body></html>',
+  });
+  const r = run('find-hardcoded.js', ['.'], dir);
+  for (const text of ['Tasks board', 'Welcome home', 'Your name']) assert.ok(r.out.includes(`"${text}"`), `${text}\n${r.out}`);
+  assert.doesNotMatch(r.out, /Not text here|Style text|A comment here/);
+});
+
+test('hardcoded: HTML built by concatenation keeps the real text and drops the code', t => {
+  const dir = project(t, { 'src/a.js': 'el.innerHTML = \'<td>\' + escapeHtml(row.name || "—") + \'</td><p>No rows registered.</p>\';\n' });
+  const r = run('find-hardcoded.js', [], dir);
+  assert.match(r.out, /"No rows registered\."/);
+  assert.doesNotMatch(r.out, /escapeHtml/);
+});
+
+test('hardcoded: the output says what it does not read, even when it finds nothing', t => {
+  const dir = project(t, { 'src/a.tsx': '<p>{t("a")}</p>' });
+  const r = run('find-hardcoded.js', [], dir);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /Not read:/);
+});
+
 test('baseline: a new language does not bring old problems back', t => {
   const dir = project(t, {
     ...nextIntl,
