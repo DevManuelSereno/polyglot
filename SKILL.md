@@ -1,14 +1,13 @@
 ---
 name: polyglot
-version: 1.6.0
+version: 2.0.0
 description: >
-  One skill for the entire i18n journey. Creates i18n from scratch, migrates
-  hardcoded strings to translation calls, refactors existing i18n keys
-  with impact analysis, AND translates content to multiple locales.
-  Use when creating i18n, migrating strings, renaming keys/namespaces, or
-  translating locale files across next-intl, react-i18next, vue-i18n,
-  react-intl, i18next, angular, svelte, or lingui. Does NOT change
-  component architecture or refactor non-i18n code.
+  One skill for the i18n journey of a Next.js (next-intl) or React
+  (react-i18next) app. Creates i18n from scratch, migrates hardcoded strings
+  to translation calls, refactors existing i18n keys with impact analysis,
+  AND translates locale files. Tested with next-intl and react-i18next only:
+  react-intl, vue-i18n, Angular, Svelte and Lingui are detected but not
+  covered. Does NOT change component architecture or refactor non-i18n code.
 when_to_use: >
   "add i18n", "create i18n", "setup i18n", "internationalize", "localize",
   "migrate strings", "hardcoded text", "translate", "i18n this component",

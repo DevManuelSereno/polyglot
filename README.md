@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/DevManuelSereno/polyglot/actions/workflows/ci.yml/badge.svg)](https://github.com/DevManuelSereno/polyglot/actions/workflows/ci.yml)
 
-> One skill for the entire i18n journey — from zero to fully localized.
+> One skill for the i18n journey of a Next.js or React app — from zero to fully localized.
 
 **Before:**
 ```tsx
-// src/components/Settings.tsx — 47 hardcoded strings, 0 i18n
+// src/components/Settings.tsx — hardcoded strings, no i18n
 export default function SettingsPage() {
   return (
     <div>
@@ -21,7 +21,7 @@ export default function SettingsPage() {
 
 **After `/polyglot`:**
 ```tsx
-// src/components/Settings.tsx — 0 hardcoded strings, fully localized
+// src/components/Settings.tsx — the text moved to the translation files
 import { useTranslations } from 'next-intl';
 
 export default function SettingsPage() {
@@ -37,11 +37,11 @@ export default function SettingsPage() {
 }
 ```
 
-**Diff: 4 lines changed. Zero architecture touched. Zero refactors.**
+**Only the text and the translation call change; the structure of the component stays.**
 
 ---
 
-Polyglot is a Claude Code / opencode skill that handles the full i18n lifecycle:
+Polyglot is a Claude Code skill (built on the Agent Skills standard) that handles the i18n lifecycle:
 
 - **No i18n yet?** → Creates it from scratch (library, config, provider, translation files)
 - **i18n exists?** → Surgically migrates hardcoded strings with minimal diffs
@@ -49,7 +49,17 @@ Polyglot is a Claude Code / opencode skill that handles the full i18n lifecycle:
 - **Need translations?** → Translates pending keys in every locale and reviews existing translations
 - **Translations in a bucket/CDN?** → Validates the local copy of the files you upload; publishing and runtime loading stay with you
 
-It auto-detects your project's state and routes to the right workflow. No manual configuration needed.
+It auto-detects your project's state and routes to the right workflow.
+
+## Supported
+
+| | Libraries | What that means |
+|---|---|---|
+| **Supported and tested** | next-intl (Next.js App Router), react-i18next (React) | Create, migrate, rename and translate were run on real builds (see [Tested with](#tested-with)) |
+| **Detected, not covered** | react-intl, vue-i18n, i18next on its own, @angular/localize, svelte-i18n, Lingui, Next.js Pages Router | The skill recognizes them and the validator may work, but the guides and recipes for them were not run in this version |
+| **No recipe** | A project with no framework (plain HTML and JavaScript) | The skill says so instead of adapting a recipe made for another framework |
+
+The scripts need Node 22 or newer. Nothing else to install for the scripts; `js-yaml` is only needed for YAML catalogs.
 
 ## Install
 
@@ -58,7 +68,12 @@ git clone https://github.com/DevManuelSereno/polyglot.git
 cp -r polyglot ~/.claude/skills/polyglot
 ```
 
-Works with Claude Code, opencode, and any Agent Skills-compatible tool. Optimized for Claude, GPT-4, Kimi, Qwen, Llama, and other major LLMs.
+On Windows (PowerShell):
+
+```powershell
+git clone https://github.com/DevManuelSereno/polyglot.git
+Copy-Item -Recurse polyglot "$HOME\.claude\skills\polyglot"
+```
 
 ### Installation Paths
 
@@ -69,7 +84,21 @@ The skill works in both installation scenarios:
 | **Global** | `~/.claude/skills/polyglot/` | Available in all your projects |
 | **Project** | `.claude/skills/polyglot/` | Specific to one project |
 
-The skill uses `${CLAUDE_SKILL_DIR}` internally, which automatically resolves to the correct path regardless of installation location. No configuration needed.
+The skill uses `${CLAUDE_SKILL_DIR}` internally, which resolves to the folder it was installed in. No configuration needed.
+
+### Update
+
+The copy you installed keeps its `.git` folder, so:
+
+```bash
+cd ~/.claude/skills/polyglot && git pull
+```
+
+```powershell
+git -C "$HOME\.claude\skills\polyglot" pull
+```
+
+Read [CHANGELOG.md](CHANGELOG.md) for what changed, and run `npm test` in the folder if you want to check the copy. If you installed from a downloaded archive, download it again and replace the folder. The files the skill wrote in your projects (`.claude/polyglot-*`) were not checked across versions: the 1.x versions did not write them.
 
 ## Use
 
@@ -90,30 +119,37 @@ Or just ask naturally: *"Add i18n to my app"*, *"Migrate strings in Settings.tsx
 ## What it does
 
 ### Create mode (no i18n yet)
-- Recommends library based on your framework
-- Installs dependencies
-- Creates config, translation files, provider
-- Adds example component
+- Recommends the library for your framework
+- Installs dependencies, creates config, translation files, provider and an example component
+- For a public site, follows a SEO recipe for next-intl: one source of `hreflang`, canonical, `og:image` per language, sitemap, robots, `llms.txt` ([create.md](references/create.md))
 
 ### Migrate mode (i18n exists)
 - Walks an 8-point checklist on the target and the shared components it imports: hardcoded text, where each file came from (copies of other projects), labels passed by prop, validation messages, numbers and dates, date inputs, locale codes passed to libraries ([migrate.md](references/migrate.md))
 - Replaces with `t()` calls following existing patterns; new keys carry the original text
+- `find-hardcoded.js` lists what is still written in the code (JSX, Vue, Svelte and HTML text, messages passed to a setter, text in ternaries) and says what it does not read
 - Turns schemas into `createXSchema(t)` factories only for messages that reach the screen
 - Updates translation files and tests that mock the i18n library
-- Validates automatically
 
 ### Refactor mode (rename keys/namespaces)
-- Analyzes impact across entire codebase
-- Shows blast radius and cross-module dependencies
+- Analyzes impact by search across the codebase, with the blast radius and cross-module dependencies
 - Requires explicit confirmation before applying
-- Renames keys/namespaces safely
-- Validates for orphaned references
+- Renames keys/namespaces, validates for orphaned references and re-records the sources
 
 ### Translate mode (generate translations)
 - Lists pending translations (missing, empty, still identical to the source, wrong type, incomplete list) with `pending-report.js`, as a Markdown report someone can also translate from
-- Claude translates in the files: only values change; `{variables}`, ICU plurals (including `=0` where a locale needs it) and brand names are preserved
-- Reviews existing translations in the same files and proposes fixes
-- Validates with `validate-keys.js`
+- Claude translates in the files, one language at a time: only values change; `{variables}`, ICU plurals (including `=0` where a locale needs it), tags and brand names are preserved
+- Texts that stay the same on purpose are kept in a list (`--save-same`); the source of each translation is recorded (`--record`), so a later change of the source text is flagged
+- Checklist for a new language: plural categories, calendar, font, right to left, width, every list of locales
+- A translation checked by script is not reviewed by a native speaker: the skill says so
+
+### Validation
+- `validate-keys.js` checks missing, empty and mistyped keys, ICU and i18next syntax, variables, tags and links, duplicates across files, modules that lack a language or that nothing uses, and keys used in code but missing from the catalog
+- `--save-baseline` records what a project already gets wrong, so only new problems are reported; the Stop hook looks only at the files changed in git and only blocks on errors
+- Exit codes and the files the skill writes in your project: [scripts.md](references/scripts.md)
+
+### SEO for public sites
+- A checklist ([seo.md](references/seo.md)) with a source or "practice" for every rule
+- `seo-snapshot.js` records what pages publish (status, redirects, `lang`, title, canonical, `hreflang`, Open Graph, JSON-LD) before and after a change and lists what was lost, changed or added; it reads the served HTML and does not run JavaScript
 
 ### Remote storage (bucket/CDN/TMS)
 - Detects that translations are loaded at runtime (bucket, CDN, TMS) and generates the JSON for you to publish; local translation files, if any, are validated like any other
@@ -124,7 +160,7 @@ Or just ask naturally: *"Add i18n to my app"*, *"Migrate strings in Settings.tsx
 - Finds locales in `messages/en.json`, `messages/en/*.json` and `messages/orders/en.json`
 - Detects namespace depth and casing, translators passed to column/schema factories, `createXSchema(t)` factories and schemas with fixed messages
 - Detects storage from the runtime loader: local or remote
-- Asks for validation once; a `.claude/polyglot-conventions.md` counts as confirmed (no question, no subagent)
+- Asks for validation once; a `.claude/polyglot-conventions.md` counts as confirmed (no question, no subagent). `module-namespaces` there maps a module folder that is not named after its namespace
 
 ## What it does NOT do
 
@@ -132,29 +168,20 @@ Or just ask naturally: *"Add i18n to my app"*, *"Migrate strings in Settings.tsx
 - Modify files outside the requested scope
 - Set up translation management workflows (TMS) or upload files to a bucket — the user publishes
 - Refactor non-i18n code (only renames i18n keys/namespaces)
-
-## Supported libraries
-
-| Library | Framework |
-|---------|-----------|
-| next-intl | Next.js App Router |
-| react-i18next | React |
-| i18next | Universal |
-| react-intl | React |
-| vue-i18n | Vue |
-| @angular/localize | Angular |
-| svelte-i18n | Svelte |
-| lingui | React/Universal |
+- Translate by machine: the agent translates in the files
+- Promise ranking or traffic: the SEO checklist is about what the pages publish, not about results
 
 ## How it works
 
 1. **Discover** — detects your i18n stack with confidence levels (High/Medium/Low)
 2. **Detect Conventions** — samples the target, then the project, to extract namespace patterns, hook usage, translators passed along, schema integration, storage
-3. **Validate** — presents detected conventions to user, asks for confirmation (skipped with a conventions file)
+3. **Validate** — presents detected conventions to the user and asks for confirmation (skipped with a conventions file)
 4. **Route** — no i18n? → Create. Migrate strings? → Migrate. Rename keys? → Refactor. Generate translations? → Translate.
 5. **Execute** — follows the appropriate workflow (create/migrate/refactor/translate)
-6. **Validate** — the Stop hook checks the files changed in git (missing keys, keys used but not defined); the full check also lists orphans and dynamic keys
-7. **Respond** — structured summary with files changed, keys added/renamed/translated, validation status
+6. **Validate** — the Stop hook checks the files changed in git; the full check also lists orphans and dynamic keys
+7. **Respond** — a summary with files changed, keys added/renamed/translated, what was verified and what was not
+
+Without a user to confirm (a scheduled or autonomous run), the skill applies what the request covers, assumes documented defaults and only proposes the rest ([SKILL.md](SKILL.md)).
 
 ## Before/after examples
 
@@ -213,7 +240,15 @@ npm test          # all tests
 npm run coverage  # which lines they reach
 ```
 
-The same tests run on GitHub Actions on every push, on Linux and Windows. The instructions the agent follows (`SKILL.md` and `references/`) are only checked for broken links.
+The same tests run on GitHub Actions on every push, on Linux and Windows. The instructions the agent follows (`SKILL.md` and `references/`) are only checked for broken links and matching versions.
+
+## Tested with
+
+- **The agent:** Claude Code, on Windows. Other agents that read `SKILL.md` and run Node scripts may work; none was tried.
+- **The scripts:** `npm test` on Linux and Windows with Node 22, 24 and 26 (GitHub Actions), and on Windows with Node 24.
+- **Real builds:** Next.js 16.5 with next-intl 4.16 (create, migrate, rename, a new language and the SEO recipes, served and captured) and React with Vite 7 and react-i18next 18 (create, migrate, rename and a new language; build only, not opened in a browser).
+- **A translated project:** the validator, the pending report and the hardcoded-text search were run, read only, on a real Next.js site with three languages.
+- **Not tested:** the other libraries, the Next.js Pages Router, `localePrefix: 'as-needed'` with the SEO recipes, a run with no user from start to end, and how a search engine treats the published tags.
 
 ## Error handling
 
@@ -234,87 +269,23 @@ Every detection reports confidence:
 - **Medium** — one signal or inferred from code
 - **Low** — pattern guessed, needs confirmation
 
-Low confidence → asks before proceeding. No bluffing.
+Low confidence → asks before proceeding.
 
-## LLM Compatibility
+## Compatibility notes
 
-### Optimized For
-This skill is designed to work effectively across different LLM architectures:
+**Hooks**: The `Stop` hook that validates automatically is a Claude Code feature. Where hooks are not supported, run the validation by hand:
+```bash
+node ~/.claude/skills/polyglot/scripts/validate-keys.js
+```
+The hook runs it with `--hook` (changed files only, errors only, exit 2 to block).
 
-**Large Context Models** (Claude, GPT-4, Kimi):
-- Full progressive disclosure with multiple supporting files
-- Complex routing logic with 4 modes
-- Detailed impact analysis for refactor mode
+**Dynamic context**: the `` !`command` `` syntax that runs the detection when the skill loads works in Claude Code. Elsewhere the skill may need you to describe your i18n setup.
 
-**Efficient Models** (Qwen, Llama, Mistral):
-- Concise SKILL.md (299 lines) with details in supporting files
-- Clear phase-based workflow for step-by-step execution
-- Structured output format for consistent responses
+**Variable fallback**: the skill uses `${CLAUDE_SKILL_DIR:-.claude/skills/polyglot}` for agents that do not define `CLAUDE_SKILL_DIR`.
 
-**All Models**:
-- Deterministic validation via `validate-keys.js` (no hallucination risk)
-- Explicit confidence levels to prevent overconfidence
-- Error handling table for predictable fallbacks
+**Permissions**: the skill pre-approves only reading, editing and `node` scripts. `npm install`, `git mv`, formatters and builds ask for permission, as they should.
 
-### Model-Specific Notes
-
-| Model | Strengths | Considerations |
-|-------|-----------|----------------|
-| **Claude** | Long context, nuanced instructions | Full feature support including hooks |
-| **GPT-4** | Strong reasoning, tool use | Full feature support |
-| **Kimi** | 200K+ context window | Excellent for large codebases; verify hook support |
-| **Qwen** | Strong multilingual support | Ideal for i18n tasks; verify hook support |
-| **Llama** | Open source, customizable | May need explicit instructions; hook support varies |
-| **Mistral** | Fast inference | Good for quick migrations |
-
-### LLM Compatibility Notes
-
-**Hooks**: The `Stop` hook for automatic validation is fully supported in Claude Code. For other LLMs:
-- If hooks are supported: Validation runs automatically
-- If hooks are NOT supported: Run validation manually with:
-  ```bash
-  node ~/.claude/skills/polyglot/scripts/validate-keys.js
-  ```
-  The hook runs it with `--hook` (changed files only, errors only, exit 2 to block).
-
-**Dynamic Context**: The `` !`command` `` syntax for auto-detection works in Claude Code and OpenAI Codex. For other LLMs, the skill will still work but may require manual context about your i18n setup.
-
-**Variable Fallback**: The skill uses `${CLAUDE_SKILL_DIR:-.claude/skills/polyglot}` to support agents that don't define `CLAUDE_SKILL_DIR`.
-
-### Why It Works Across Models
-
-1. **Clear structure** — Phase-based workflow is model-agnostic
-2. **Explicit rules** — No ambiguity in scope or behavior
-3. **Confidence reporting** — Prevents hallucination on any model
-4. **Validation script** — Deterministic checks don't depend on LLM quality
-5. **Examples** — Concrete before/after patterns work universally
-6. **Convention detection** — Adapts to project-specific patterns automatically
-
-## Performance
-
-| Operation | Time | Tokens |
-|-----------|------|--------|
-| Quick detection (cached) | ~0ms | ~0 |
-| Quick detection (first run) | ~100ms | ~200 |
-| Deep detection | ~1s | ~2k |
-| Migrate (10 strings) | ~5s | ~3k |
-| Refactor (low risk) | ~10s | ~5k |
-| Create (full setup) | ~30s | ~8k |
-| Translate (10 keys, 3 locales) | ~15s | ~4k |
-
-**With `skip-discovery: true`**: Phase 1 is skipped entirely, saving ~2-3k tokens and ~1-2s per session.
-
-## Supported Agents & Tools
-
-Built on the [Agent Skills](https://agentskills.io) open standard:
-
-**Major Agents**: Claude Code, OpenAI Codex, Gemini CLI, GitHub Copilot, Cursor, VS Code
-
-**Emerging LLMs**: Kimi, Qwen, Llama, Mistral, DeepSeek, Yi
-
-**Other Tools**: opencode, Junie, OpenHands, Roo Code, Amp, TRAE, Kiro, and 30+ more — see [Client Showcase](https://agentskills.io/clients)
-
-No tool-specific dependencies. The validation script is plain Node.js.
+Built on the [Agent Skills](https://agentskills.io) open standard. The scripts are plain Node.js.
 
 ## Troubleshooting
 
@@ -322,9 +293,11 @@ No tool-specific dependencies. The validation script is plain Node.js.
 
 **"Cannot detect i18n library"** — Run `/i18n-analyzer` or tell the skill: *"We use react-i18next with JSON files in locales/"*
 
-**Validation fails** — The skill auto-fixes missing keys. If it can't, it reports exactly which keys are missing in which files.
+**Validation fails** — The skill proposes a fix for missing keys. If it can't, it reports exactly which keys are missing in which files.
 
 **Keys reported as orphans but used** — Usage through a variable (`t(MAP[id])`) is listed as dynamic, not orphan. A translator the script cannot follow: `validate-keys.js --param tColumns=Page.Table.Columns`.
+
+**A module reported as unused, and "used but missing" for a namespace** — The module folder is not named after its namespace: map it with `module-namespaces: folder=Namespace` in `.claude/polyglot-conventions.md`.
 
 **Remote storage and nothing validated** — With remote storage and no local translation files there is nothing local to check; point `validate-keys.js` at the folder with the JSON you prepare for upload.
 
@@ -334,52 +307,23 @@ No tool-specific dependencies. The validation script is plain Node.js.
 
 Full history in [CHANGELOG.md](CHANGELOG.md).
 
-### v1.6.0 — Detection and validation (November 2026)
-- **Detection**: `--target` (App Router paths, mangled ones resolved by suffix), locales in locale folders, storage from the runtime loader (`local`, `remote`), namespace depth and casing, translators passed to factories, `createXSchema(t)` and fixed messages
-- **Validation** rewritten: every layout, follows translator variables, template keys, translators passed across files, dynamic keys; ICU arguments by name; `--namespace`, `--param`, `--changed`; Stop hook only blocks on errors in changed files
-- **Remote storage**: detected from the runtime loader; the user publishes
-- **Migrate**: `migrate.md` checklist and rules — file origin, labels by prop, validation messages that reach the screen, `toFixed`/fixed locales, date inputs, library locale codes, shared components; new keys keep the original text
-- **Patterns**: `useFormatter` time-zone prerequisite, zero in ICU plurals per locale, date inputs, explicit locale import maps
-- **Translate**: Claude translates by default; `pending-report.js`; review of existing translations; `translate.py` optional
-- Conventions file counts as confirmed: no confirmation round-trip, no subagent
-- Node tests with fixtures; Node ≥ 18
-
-### v1.5.0 — Translation Tool (June 2026)
-- **NEW**: Python translation tool (`scripts/translate.py`) for generating locale translations
-- Multi-backend support: Google (free), DeepL (API key), ChatGPT (API key)
-- Automatic `{variable}` preservation across translations
-- Batch translation for performance with large files
-- Draft marking for review workflows
-- Dry-run mode for previewing changes
-- Auto-validation integration with `validate-keys.js`
-- New `translate` mode in skill routing
-- Comprehensive test suite (`scripts/test_translate.py`)
-
-### v1.4.0 — Convention Detection (June 2026)
-- **NEW**: Auto-detect project i18n conventions (`detect-conventions.js`)
-- Detects 6 critical patterns: namespace, hook usage, sub-components, storage, schemas, key naming
-- 3-level detection: Fast Scan → Convention Detection → User Overrides
-- ALWAYS asks user for validation before applying detected conventions
-- Windows/macOS/Linux compatible (pure Node.js, no external dependencies)
-- Manual override support via `.claude/polyglot-conventions.md`
-- Added sub-component translation patterns (prop drilling, context)
-- Added Zod schema i18n patterns (factory functions)
-
-### v1.3.0 — LLM Compatibility (June 2026)
-- Added compatibility with Kimi, Qwen, Llama, Mistral, DeepSeek, Yi
-- Model-specific optimization notes
-- Fallback for `${CLAUDE_SKILL_DIR}` variable
-- Hook support documentation per LLM
+### 2.0.0 — first complete public version (unreleased)
+- **Supported:** Next.js (next-intl v4) and React (react-i18next), with real builds behind them; the other libraries are detected, not covered
+- **Validation:** tags and links, empty values and wrong types, a baseline for a project that already fails, a list of texts that stay the same on purpose, the source of each translation, duplicates across files, modules
+- **Migrate and translate:** `find-hardcoded.js`, a checklist for text outside JSX and for the impact beyond the file, one language at a time, a checklist for a new language
+- **SEO:** a checklist, `seo-snapshot.js` and next-intl recipes
+- **Removed:** the Python machine translation tool and the remote catalog workflow
+- The 1.x versions were pre-releases
 
 ---
 
 ## Contributing
 
 Fork → branch → change → PR. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`…). Areas that need help:
+- Real-world usage feedback, above all with the libraries not covered yet
 - More library examples (Solid, Qwik, Astro)
 - Additional validation rules
 - README translations
-- Real-world usage feedback
 
 ## License
 

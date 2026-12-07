@@ -45,7 +45,7 @@ const {
   CONVENTIONS_PATH,
 } = require('./lib/i18n-project');
 
-const VERSION = '1.6.0';
+const VERSION = '2.0.0';
 
 // Parse CLI arguments
 const args = process.argv.slice(2);
