@@ -25,6 +25,8 @@ Based on the project's framework, recommend the best library:
 
 Ask the user to confirm before proceeding. If they disagree, respect their choice.
 
+**What was tested**: in this version only next-intl (App Router) and react-i18next were built and run. The snippets for vue-i18n, svelte-i18n, Angular and i18next on its own are starting points: they were not built or run. A project with no framework (plain HTML and JavaScript) has no recipe here: say so to the user instead of adapting a recipe made for another framework.
+
 ## Step 2: Install Dependencies
 
 Run the appropriate install command:
@@ -148,6 +150,8 @@ export default i18n;
 Always set `fallbackLng` to the main language: since i18next 27 it is `false` by default, and a missing or empty translation would show the key. TypeScript needs `"resolveJsonModule": true` to import the JSON files.
 
 Plurals use key suffixes, with the categories of each language (`item_one`, `item_other`, `_few`, `_many`…), and variables use `{{name}}`.
+
+**Language code**: the template says `pt`; when the language has a region, use `pt-BR` and use the same code in the file name, the `resources` key, `lng` and `<html lang>`. i18next looks a regional code up in the language-only resources (checked with i18next 27.2.11: `lng: 'pt-BR'` with `pt` resources translates), but not the other way round (`lng: 'pt'` with `pt-BR` resources shows `fallbackLng`). With next-intl, `locales` and the names of the files in `messages/` must be the same codes.
 
 **CommonJS (older projects):**
 ```ts
@@ -361,7 +365,16 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 ```
 
-The layout only sets `metadataBase: new URL(SITE)` and `<html lang={locale}>` (add `dir` for right-to-left languages). With `localePrefix: 'always'` (the default) every language, the default one included, has its own URL, and `x-default` names the default language's.
+```tsx
+// src/app/[locale]/page.tsx (the home page: same shape, with the `title` and `description` keys)
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'Metadata' });
+  return pageMetadata(locale, '/', { title: t('title'), description: t('description') });
+}
+```
+
+The layout only sets `metadataBase: new URL(SITE)` and `<html lang={locale}>` (add `dir` for right-to-left languages): the `title` and `description` it had before move to the pages. With `localePrefix: 'always'` (the default) every language, the default one included, has its own URL, and `x-default` names the default language's. This recipe was built and served only with `'always'`: with `'as-needed'` (the default language without a prefix) check `getPathname` and the `x-default` line by capturing the pages before and after, as in step 7.
 
 3. **`og:image` per language, from a route handler.** `opengraph-image` with `generateImageMetadata` and `getTranslations` failed the build here (`headers()` inside `generateStaticParams`). A route handler under the locale, referenced from the metadata as above, built and served:
 
@@ -531,3 +544,5 @@ node ${CLAUDE_SKILL_DIR}/scripts/validate-keys.js
 ```
 
 This ensures translation files are valid and consistent across locales.
+
+Right after Create it exits 2 with a warning of orphan keys for the `common` sample (`Orphan: "common.save" not found in code`). They are the example catalog: the warnings go away when the keys are used, or when the user approves deleting them.

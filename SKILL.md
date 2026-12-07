@@ -190,7 +190,7 @@ Follow [translate.md](references/translate.md) (reuse and glossary, legal text, 
    - wrong term (e.g. "Estimate" for invoice), text still in another language, typos, inconsistent terms across modules, capitalization out of the file's style
    - propose each fix with key, current and suggested text; apply what the user approves
 5. **Validate**, one language at a time: `validate-keys.js --namespace <NS>` (same keys, types, ICU arguments, tags and links in every locale) and `pending-report.js` again; when the project has an ICU parser (`intl-messageformat`), parse every changed message
-6. **Record** the source of each translation: `pending-report.js --source <locale> --record`. Later runs flag translations whose source text changed
+6. **Record** the source of each translation: `pending-report.js --source <locale> --record`. Later runs flag translations whose source text changed. The `.claude/polyglot-*` files this writes belong in git: tell the user ([scripts.md](references/scripts.md))
 7. Say that the translation was not reviewed by a native speaker, unless it was
 8. Remote storage: list the changed files the user must publish
 
@@ -303,6 +303,7 @@ Batch by section. Ask scope. One batch at a time.
 
 - [translate.md](references/translate.md) — Translating and adding a language
 - [seo.md](references/seo.md) — SEO, GEO and AEO checklist for public sites
+- [scripts.md](references/scripts.md) — exit codes of the scripts and the files they write in the project
 - [scripts/seo-snapshot.js](scripts/seo-snapshot.js) — What pages publish, before and after a change
 - [scripts/find-hardcoded.js](scripts/find-hardcoded.js) — Texts still written in the code
 - [troubleshooting.md](references/troubleshooting.md) — A text that does not translate

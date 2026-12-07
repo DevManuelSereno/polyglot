@@ -175,6 +175,7 @@ polyglot/
 │   ├── translate.md         # Translating and adding a language
 │   ├── troubleshooting.md   # A text that does not translate
 │   ├── seo.md               # SEO, GEO and AEO checklist for public sites
+│   ├── scripts.md           # Exit codes of the scripts and the files they write
 │   └── examples.md          # Before/after for every library
 ├── agents/
 │   └── i18n-analyzer.md     # Deep analysis subagent
