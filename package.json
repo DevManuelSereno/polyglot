@@ -1,6 +1,7 @@
 {
   "name": "polyglot-scripts",
   "version": "2.0.0",
+  "private": true,
   "description": "Polyglot i18n skill utility scripts",
   "type": "commonjs",
   "scripts": {
