@@ -24,11 +24,6 @@ allowed-tools:
   - Edit
   - Write
   - Bash(node ${CLAUDE_SKILL_DIR}/scripts/*)
-paths:
-  - "**/*.{tsx,jsx,vue,svelte,ts,js}"
-  - "**/locales/**"
-  - "**/messages/**"
-  - "**/i18n/**"
 hooks:
   Stop:
     - hooks:
@@ -53,8 +48,10 @@ node ${CLAUDE_SKILL_DIR}/scripts/detect-conventions.js --quick
 
 ## Arguments
 
-- **$mode**: `create`, `migrate`, `refactor`, or `translate`. Auto-detected if omitted.
-- **$target**: File(s) to process (migrate/refactor mode)
+- **mode**: `create`, `migrate`, `refactor`, or `translate`. Auto-detected if omitted.
+- **target**: File(s) to process (migrate/refactor mode)
+
+Passed in this run: mode `$mode`, target `$target` (empty when not given).
 
 ## Routing
 
