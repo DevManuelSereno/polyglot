@@ -25,6 +25,7 @@ detects are not covered yet (see the README).
 ### Fixed
 
 * **hook:** `--changed` and `--hook` no longer pass silently when the project is reached through a short Windows path or a link, or when a new file sits in a project that is a subfolder of the repository
+* **hook:** the Stop hook now runs with the skill installed in `~/.claude/skills/polyglot`. It only looked inside the project, so a global install failed with `Cannot find module` and nothing was validated
 * **validation:** translators passed to functions keep their namespace per function; two functions of one file with a `t` parameter no longer report each other's keys
 * **find-hardcoded.js:** JSX used as values in an object, and HTML built by concatenation, are no longer taken as text
 * **skill:** `SKILL.md` no longer carries `paths:`. With it, a new session in a project with no i18n answered `Unknown skill: polyglot` to `/polyglot` and the skill was missing from the `/` menu; the field only loads a skill when a matching file is touched. The skill is now invoked by `/polyglot` or by what you ask

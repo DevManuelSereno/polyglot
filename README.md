@@ -282,7 +282,7 @@ The hook runs it with `--hook` (changed files only, errors only, exit 2 to block
 
 **Dynamic context**: the `` !`command` `` syntax that runs the detection when the skill loads works in Claude Code. Elsewhere the skill may need you to describe your i18n setup.
 
-**Variable fallback**: the skill uses `${CLAUDE_SKILL_DIR:-.claude/skills/polyglot}` for agents that do not define `CLAUDE_SKILL_DIR`.
+**Hook path**: hooks get no `CLAUDE_SKILL_DIR`, so the `Stop` hook looks for the skill in the project's `.claude/skills/polyglot` and then in `~/.claude/skills/polyglot`. Installed anywhere else, or under another folder name, the hook does not find it.
 
 **Permissions**: the skill pre-approves only reading, editing and `node` scripts. `npm install`, `git mv`, formatters and builds ask for permission, as they should.
 

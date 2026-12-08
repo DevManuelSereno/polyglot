@@ -28,7 +28,7 @@ hooks:
   Stop:
     - hooks:
         - type: command
-          command: "node ${CLAUDE_SKILL_DIR:-.claude/skills/polyglot}/scripts/validate-keys.js --hook"
+          command: 'f="${CLAUDE_PROJECT_DIR:-.}/.claude/skills/polyglot/scripts/validate-keys.js"; [ -f "$f" ] || f="$HOME/.claude/skills/polyglot/scripts/validate-keys.js"; node "$f" --hook'
 ---
 
 # Polyglot
