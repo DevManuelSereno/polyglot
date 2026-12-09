@@ -10,22 +10,23 @@ When a project has no i18n, follow this guide to create it from scratch.
 
 Based on the project's framework, recommend the best library:
 
-| Framework | Recommended Library | Why |
-|-----------|---------------------|-----|
-| Next.js (App Router) | next-intl | Native integration, file-based routing, RSC support |
-| Next.js (Pages Router) | react-i18next | Flexible, works with any setup |
-| React (Vite/CRA) | react-i18next | Most popular, great ecosystem, TypeScript-first |
-| Vue 3 | vue-i18n | Official Vue i18n solution, maintained by Vue team |
-| Vue 2 | vue-i18n | Official Vue i18n solution |
-| Angular | @angular/localize | Official Angular solution, built-in extraction |
-| Svelte/SvelteKit | svelte-i18n | Native Svelte integration, reactive stores |
-| Any (universal) | i18next | Framework-agnostic, powerful plugin system |
+| Framework | Recommended Library | Why | Status in this version |
+|-----------|---------------------|-----|------------------------|
+| Next.js (App Router) | next-intl | Native integration, file-based routing, RSC support | Tested |
+| Next.js (Pages Router) | react-i18next | Flexible, works with any setup | Not tested |
+| React (Vite) | react-i18next | Most popular, great ecosystem, TypeScript-first | Tested |
+| React (CRA) | react-i18next | Same as Vite | Not tested |
+| Vue 3 | vue-i18n | Official Vue i18n solution, maintained by Vue team | Not tested |
+| Vue 2 | vue-i18n | Official Vue i18n solution | Not tested |
+| Angular | @angular/localize | Official Angular solution, built-in extraction | Not tested |
+| Svelte/SvelteKit | svelte-i18n | Native Svelte integration, reactive stores | Not tested |
+| Any (universal) | i18next | Framework-agnostic, powerful plugin system | Not tested |
 
 **Decision rule**: If the framework has an official i18n solution, use it. Otherwise, use react-i18next (React) or i18next (universal).
 
 Ask the user to confirm before proceeding. If they disagree, respect their choice.
 
-**What was tested**: in this version only next-intl (App Router) and react-i18next were built and run. The snippets for vue-i18n, svelte-i18n, Angular and i18next on its own are starting points: they were not built or run. A project with no framework (plain HTML and JavaScript) has no recipe here: say so to the user instead of adapting a recipe made for another framework.
+**What was tested**: in this version only next-intl (App Router) and react-i18next (React with Vite) were built and run. For a row marked "Not tested", recommend the library as usual, but say that the guide for it was not run. The snippets for vue-i18n, svelte-i18n, Angular and i18next on its own are starting points: they were not built or run. A project with no framework (plain HTML and JavaScript) has no recipe here: say so to the user instead of adapting a recipe made for another framework.
 
 ## Step 2: Install Dependencies
 
@@ -174,6 +175,8 @@ export default i18n;
 
 ### vue-i18n
 
+> **Not tested in this version.** A starting point: check it against the library's documentation, and say that it was not built or run here.
+
 **ESM (modern projects):**
 ```ts
 // src/i18n.ts
@@ -208,6 +211,8 @@ export default i18n;
 ```
 
 ### svelte-i18n
+
+> **Not tested in this version.** A starting point: check it against the library's documentation, and say that it was not built or run here.
 
 ```ts
 // src/i18n.ts
@@ -509,6 +514,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 ### vue-i18n
 
+> **Not tested in this version.** See the note in Step 3.
+
 ```ts
 // src/main.ts
 import { createApp } from 'vue';
@@ -519,6 +526,8 @@ createApp(App).use(i18n).mount('#app');
 ```
 
 ### svelte-i18n
+
+> **Not tested in this version.** See the note in Step 3.
 
 ```svelte
 <!-- src/App.svelte -->
@@ -574,6 +583,8 @@ export default function Example() {
 
 ### vue-i18n
 
+> **Not tested in this version.** See the note in Step 3.
+
 ```vue
 <template>
   <button>{{ $t('common.save') }}</button>
@@ -581,6 +592,8 @@ export default function Example() {
 ```
 
 ### svelte-i18n
+
+> **Not tested in this version.** See the note in Step 3.
 
 ```svelte
 <script>

@@ -4,8 +4,8 @@
  * detect-conventions.js — Auto-detect i18n conventions in a codebase
  *
  * Two modes:
- *   --quick  Fast stack detection (~200 tokens) — for dynamic context
- *   (deep)   Full convention analysis (~2k tokens) — for Phase 1
+ *   --quick  Fast stack detection — for dynamic context
+ *   (deep)   Full convention analysis — for Phase 1
  *
  * Quick mode detects:
  *   1. i18n library in use
@@ -45,7 +45,7 @@ const {
   CONVENTIONS_PATH,
 } = require('./lib/i18n-project');
 
-const VERSION = '2.0.0';
+const VERSION = '2.0.1';
 
 // Parse CLI arguments
 const args = process.argv.slice(2);
@@ -87,7 +87,7 @@ Usage:
   node detect-conventions.js [options] [target]
 
 Options:
-  --quick           Fast stack detection (~200 tokens)
+  --quick           Fast stack detection
   --target <path>   File or folder to sample first (App Router paths with
                     [locale] and (group) are taken literally; quote them)
   --files <count>   Minimum number of files to analyze in deep mode (default: 10)

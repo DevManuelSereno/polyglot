@@ -7,10 +7,10 @@ Every script is run with `node ${CLAUDE_SKILL_DIR}/scripts/<name>.js` and has it
 | Script | 0 | 1 | 2 | 3 |
 |---|---|---|---|---|
 | `validate-keys.js` | all valid, or nothing local to validate | errors | warnings only (with `--hook`: errors) | no translation files found, or bad arguments |
-| `pending-report.js` | nothing pending | something pending | | bad arguments |
+| `pending-report.js` | nothing pending (the "Also check" section can still list problems: it does not change the code) | something pending | | bad arguments |
 | `find-hardcoded.js` | no candidate | candidates found | | bad arguments |
 | `seo-snapshot.js` | captured, or nothing lost or changed | something lost or changed | | bad arguments, an unreadable file, or a URL that did not answer |
-| `detect-conventions.js` | detected, including a project with the library and nothing using it yet | no usage and no library (`--target`) | | |
+| `detect-conventions.js` | detected, including a project with the library and nothing using it yet | no usage and no library (in the full mode, with or without `--target`) | | |
 
 How to read them:
 - **1 from `pending-report.js` and `find-hardcoded.js` is a result, not a failure of the script**: it says the list is not empty.

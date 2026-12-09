@@ -12,7 +12,7 @@ For CLI usage and options, see [scripts/DETECT-CONVENTIONS.md](../scripts/DETECT
 
 ## Skip Discovery for Established Projects
 
-If your project has well-established i18n conventions, you can skip the discovery phase entirely, saving ~2-3k tokens and eliminating user validation round-trips.
+If your project has well-established i18n conventions, you can skip the discovery phase entirely, which also removes the user validation round-trips.
 
 ### How to Enable
 
@@ -20,18 +20,18 @@ If your project has well-established i18n conventions, you can skip the discover
 2. Add YAML frontmatter with your conventions
 3. Set `skip-discovery: true`
 
-### Example: Next.js + next-intl + GCS
+### Example: Next.js + next-intl + remote host
 
 ```yaml
 ---
 library: next-intl
 hook: useTranslations("namespace")
 storage: remote
-remote-provider: gcs
+remote-provider: cdn
 key-casing: camelCase
 namespace-pattern: module.section.key
 sub-components: direct
-locales: pt-br, ja-jp
+locales: en, pt-BR
 skip-discovery: true
 ---
 ```
@@ -51,25 +51,11 @@ skip-discovery: true
 ---
 ```
 
-### Example: Vue + vue-i18n + Crowdin
-
-```yaml
----
-library: vue-i18n
-hook: $t("namespace.key")
-storage: remote
-remote-provider: crowdin
-key-casing: camelCase
-namespace-pattern: nested
-sub-components: direct
-locales: en, fr, de, ja
-skip-discovery: true
----
-```
-
 ### Required Fields for Skip
 
-- `library` — which i18n library (next-intl, react-i18next, vue-i18n, etc.)
+The scripts read only the YAML frontmatter (the `key: value` lines between the two `---`), and from it only `storage`, `remote-provider`, `skip-discovery` and `module-namespaces`. The agent reads the whole file.
+
+- `library` — which i18n library (next-intl, react-i18next, vue-i18n, etc.); read by the agent, no script needs it
 - `storage` — `local` or `remote`
 - `skip-discovery: true` — flag to skip Phase 1
 
@@ -85,7 +71,7 @@ skip-discovery: true
 
 ### Benefits
 
-- **Faster execution**: Skips ~2-3k tokens of discovery
+- **Faster execution**: Skips the discovery phase
 - **No round-trips**: No user validation needed
 - **Consistent**: Same conventions every session
 - **Versionable**: File can be committed to git
@@ -120,6 +106,8 @@ The skill will read this file and prioritize these conventions over detected one
 
 ### Template
 
+Only the agent reads this Markdown. The scripts read nothing from it: to give them `storage`, `skip-discovery` or `module-namespaces`, put them in the YAML frontmatter shown above.
+
 ```markdown
 # Project i18n Conventions (Manual Override)
 
@@ -134,7 +122,7 @@ The skill will read this file and prioritize these conventions over detected one
 - Sub-components: Prop drilling (t passed as prop)
 
 ## Storage
-- Type: Remote (GCS)
+- Type: Remote (bucket or CDN)
 - Local files: No
 - Workflow: Generate JSON → user uploads to bucket
 
@@ -221,7 +209,9 @@ The Polyglot skill uses these conventions in:
 
 ## Examples by Project Type
 
-### Next.js + next-intl + GCS Remote
+These are sketches of the kind of result the detection gives, not its exact output: field names such as `localFiles` are illustrative. Run `detect-conventions.js` to see the real fields.
+
+### Next.js + next-intl + Remote Host
 
 ```json
 {
@@ -238,17 +228,6 @@ The Polyglot skill uses these conventions in:
 {
   "namespace": { "pattern": "flat", "separator": "dot", "depth": 2 },
   "hookUsage": { "primary": "direct", "subComponents": "direct" },
-  "storage": { "type": "local", "localFiles": true },
-  "schemas": { "detected": false }
-}
-```
-
-### Vue + vue-i18n + Local YAML
-
-```json
-{
-  "namespace": { "pattern": "nested", "separator": "dot", "depth": 3 },
-  "hookUsage": { "primary": "template-global", "subComponents": "template-global" },
   "storage": { "type": "local", "localFiles": true },
   "schemas": { "detected": false }
 }

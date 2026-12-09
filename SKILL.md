@@ -1,6 +1,6 @@
 ---
 name: polyglot
-version: 2.0.0
+version: 2.0.1
 description: >
   One skill for the i18n journey of a Next.js (next-intl) or React
   (react-i18next) app. Creates i18n from scratch, migrates hardcoded strings
@@ -23,7 +23,10 @@ allowed-tools:
   - Glob
   - Edit
   - Write
-  - Bash(node ${CLAUDE_SKILL_DIR}/scripts/*)
+  - Bash(node ${CLAUDE_SKILL_DIR}/scripts/detect-conventions.js *)
+  - Bash(node ${CLAUDE_SKILL_DIR}/scripts/validate-keys.js *)
+  - Bash(node ${CLAUDE_SKILL_DIR}/scripts/pending-report.js *)
+  - Bash(node ${CLAUDE_SKILL_DIR}/scripts/find-hardcoded.js *)
 hooks:
   Stop:
     - hooks:
@@ -88,7 +91,7 @@ Passed in this run: mode `$mode`, target `$target` (empty when not given).
 
 ### Translate
 - Claude translates directly in the translation files
-- Only values change: never rename, add or remove keys
+- Only values change: never rename or remove keys, and add only the plural forms a language needs that the pending report lists as `missing` (i18next suffixes such as `_few`)
 - Always preserve `{interpolation}` variables and ICU syntax from source
 - Fixing an existing translation is a proposal; apply after approval
 
@@ -115,7 +118,7 @@ Load this skill at the start of every target (each module, page or batch), not o
 - If it does not exist, proceed to Step 2
 
 **Step 2: Fast Scan**
-- The Project Context above already ran `detect-conventions.js --quick`: library, locales, layouts, storage (~200 tokens)
+- The Project Context above already ran `detect-conventions.js --quick`: library, locales, layouts, storage
 
 **Step 3: Convention Detection**
 - Run `node ${CLAUDE_SKILL_DIR}/scripts/detect-conventions.js --target "<target>"`
@@ -289,7 +292,7 @@ Batch by section. Ask scope. One batch at a time.
 | A text does not translate | Follow [troubleshooting.md](references/troubleshooting.md) in order |
 | Pattern unclear | Ask before proceeding |
 | Validation fails | Fix, re-validate |
-| Refactor impact too high | Abort, suggest manual approach |
+| Refactor impact too high | Strongly warn, suggest a manual approach or a phased rollout ([refactor.md](references/refactor.md)) |
 | Create: user disagrees with library choice | Respect user's choice |
 | Refactor: 0 usages found | Abort — target doesn't exist |
 | Translate: variables lost or ICU broken | Restore from source; re-run `validate-keys.js` |

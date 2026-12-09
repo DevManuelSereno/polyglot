@@ -58,10 +58,10 @@ It auto-detects your project's state and routes to the right workflow.
 | | Libraries | What that means |
 |---|---|---|
 | **Supported and tested** | next-intl (Next.js App Router), react-i18next (React) | Create, migrate, rename and translate were run on real builds (see [Tested with](#tested-with)) |
-| **Detected, not covered** | react-intl, vue-i18n, i18next on its own, @angular/localize, svelte-i18n, Lingui, Next.js Pages Router | The skill recognizes them and the validator may work, but the guides and recipes for them were not run in this version |
+| **Detected, not covered** | react-intl, vue-i18n, i18next on its own, @angular/localize, svelte-i18n, Lingui | The skill recognizes them and the validator may work, but the guides and recipes for them were not run in this version |
 | **No recipe** | A project with no framework (plain HTML and JavaScript) | The skill says so instead of adapting a recipe made for another framework |
 
-The scripts need Node 22 or newer. Nothing else to install for the scripts; `js-yaml` is only needed for YAML catalogs.
+The scripts need Node 22 or newer. Nothing to install for the scripts, except for YAML catalogs: run `npm install js-yaml` in the skill folder (`~/.claude/skills/polyglot`), since the scripts look for it there.
 
 ## Install
 
@@ -76,6 +76,8 @@ On Windows (PowerShell):
 git clone https://github.com/DevManuelSereno/polyglot.git
 Copy-Item -Recurse polyglot "$HOME\.claude\skills\polyglot"
 ```
+
+If the destination folder already exists, both commands copy into it as `polyglot/polyglot`: use [Update](#update) instead.
 
 ### Installation Paths
 
@@ -100,7 +102,7 @@ cd ~/.claude/skills/polyglot && git pull
 git -C "$HOME\.claude\skills\polyglot" pull
 ```
 
-Read [CHANGELOG.md](CHANGELOG.md) for what changed, and run `npm test` in the folder if you want to check the copy. If you installed from a downloaded archive, download it again and replace the folder. The files the skill wrote in your projects (`.claude/polyglot-*`) were not checked across versions: the 1.x versions did not write them.
+Read [CHANGELOG.md](CHANGELOG.md) for what changed, and run `npm test` in the folder if you want to check the copy. If you installed from a downloaded archive, download it again and replace the folder. The files the skill keeps in your projects (`.claude/polyglot-*`) were not checked across versions. The 1.x versions only knew `polyglot-conventions.md`; the state files of the scripts (baseline, same, hashes) are new in 2.0.0.
 
 ## Use
 
@@ -126,7 +128,7 @@ Or just ask naturally: *"Add i18n to my app"*, *"Migrate strings in Settings.tsx
 - For a public site, follows a SEO recipe for next-intl: one source of `hreflang`, canonical, `og:image` per language, sitemap, robots, `llms.txt` ([create.md](references/create.md))
 
 ### Migrate mode (i18n exists)
-- Walks an 8-point checklist on the target and the shared components it imports: hardcoded text, where each file came from (copies of other projects), labels passed by prop, validation messages, numbers and dates, date inputs, locale codes passed to libraries ([migrate.md](references/migrate.md))
+- Walks a 12-point checklist on the target and the shared components it imports: hardcoded text, where each file came from (copies of other projects), labels passed by prop, validation messages, numbers and dates, date inputs, locale codes passed to libraries ([migrate.md](references/migrate.md))
 - Replaces with `t()` calls following existing patterns; new keys carry the original text
 - `find-hardcoded.js` lists what is still written in the code (JSX, Vue, Svelte and HTML text, messages passed to a setter, text in ternaries) and says what it does not read
 - Turns schemas into `createXSchema(t)` factories only for messages that reach the screen
@@ -138,7 +140,7 @@ Or just ask naturally: *"Add i18n to my app"*, *"Migrate strings in Settings.tsx
 - Renames keys/namespaces, validates for orphaned references and re-records the sources
 
 ### Translate mode (generate translations)
-- Lists pending translations (missing, empty, still identical to the source, wrong type, incomplete list) with `pending-report.js`, as a Markdown report someone can also translate from
+- Lists pending translations (missing, empty, still identical to the source, wrong type, incomplete list) with `pending-report.js`, as a Markdown report someone can also translate from (it reads JSON catalogs only: YAML, `.po` and `.properties` files are validated but not listed)
 - Claude translates in the files, one language at a time: only values change; `{variables}`, ICU plurals (including `=0` where a locale needs it), tags and brand names are preserved
 - Texts that stay the same on purpose are kept in a list (`--save-same`); the source of each translation is recorded (`--record`), so a later change of the source text is flagged
 - Checklist for a new language: plural categories, calendar, font, right to left, width, every list of locales
@@ -187,7 +189,7 @@ Without a user to confirm (a scheduled or autonomous run), the skill applies wha
 
 ## Before/after examples
 
-See [examples.md](references/examples.md) for concrete patterns across all libraries.
+See [examples.md](references/examples.md) for concrete patterns with next-intl and react-i18next (the libraries tested in this version).
 
 ## Project structure
 
@@ -222,9 +224,8 @@ polyglot/
 │       └── i18n-project.js  # Re-exports core + translators
 ├── examples/
 │   ├── conventions/         # Example convention files
-│   │   ├── next-intl-gcs.md
-│   │   ├── react-i18next-local.md
-│   │   └── vue-i18n-crowdin.md
+│   │   ├── next-intl-remote.md
+│   │   └── react-i18next-local.md
 │   └── date-input/          # Date input in the locale's order
 ├── tests/                   # Node tests + fixtures
 ├── package.json             # npm test; js-yaml for YAML catalogs; Node ≥ 22
@@ -243,7 +244,7 @@ npm test          # all tests
 npm run coverage  # which lines they reach
 ```
 
-The same tests run on GitHub Actions on every push, on Linux and Windows. The instructions the agent follows (`SKILL.md` and `references/`) are only checked for broken links and matching versions.
+The same tests run on GitHub Actions on every push, on Linux and Windows. The instructions the agent follows (`SKILL.md` and `references/`) are only checked for links to files that do not exist (the `#` anchors are not checked) and for `SKILL.md` and `package.json` declaring the same version.
 
 ## Tested with
 
@@ -260,7 +261,7 @@ The same tests run on GitHub Actions on every push, on Linux and Windows. The in
 | Detection fails | Delegates the analysis to a read-only subagent |
 | Pattern unclear | Asks before proceeding |
 | Validation fails | Fixes errors, re-validates |
-| Refactor impact too high | Warns user, suggests manual approach |
+| Refactor impact too high | Strongly warns, suggests a manual approach or a phased rollout |
 | No i18n + user wants migrate | Suggests create first |
 | Translation files missing | Asks for storage method |
 | Translate: variables lost or ICU broken | Restores from source, re-validates |
@@ -282,11 +283,11 @@ node ~/.claude/skills/polyglot/scripts/validate-keys.js
 ```
 The hook runs it with `--hook` (changed files only, errors only, exit 2 to block).
 
-**Dynamic context**: the `` !`command` `` syntax that runs the detection when the skill loads works in Claude Code. Elsewhere the skill may need you to describe your i18n setup.
+**Dynamic context**: the block in `SKILL.md` that runs the detection when the skill loads (a code fence opened with `!`) works in Claude Code. Elsewhere the skill may need you to describe your i18n setup.
 
 **Hook path**: hooks get no `CLAUDE_SKILL_DIR`, so the `Stop` hook looks for the skill in the project's `.claude/skills/polyglot` and then in `~/.claude/skills/polyglot`. Installed anywhere else, or under another folder name, the hook does not find it.
 
-**Permissions**: the skill pre-approves only reading, editing and running its own `node` scripts. `npm install`, `git mv`, formatters and builds ask for permission, as they should.
+**Permissions**: the skill pre-approves only reading, editing and running four of its own `node` scripts. `seo-snapshot.js`, which reaches the network, asks first. `npm install`, `git mv`, formatters and builds ask for permission, as they should.
 
 Built on the [Agent Skills](https://agentskills.io) open standard. The scripts are plain Node.js.
 
@@ -310,6 +311,11 @@ Built on the [Agent Skills](https://agentskills.io) open standard. The scripts a
 
 Full history in [CHANGELOG.md](CHANGELOG.md).
 
+### 2.0.1 (2026-12-09)
+- **Security:** `seo-snapshot.js`, the only script that reaches the network, now asks for permission; the other four scripts stay pre-approved
+- **Documentation:** README, `SECURITY.md` and `references/` corrected against the code; tested and not-tested libraries marked in the guides; how to add support for a library
+- **Fixed:** plural forms in the translate instructions, and the conventions examples can be copied as they are
+
 ### 2.0.0 — first complete public version (2026-12-09)
 - **Supported:** Next.js (next-intl v4) and React (react-i18next), with real builds behind them; the other libraries are detected, not covered
 - **Validation:** tags and links, empty values and wrong types, a baseline for a project that already fails, a list of texts that stay the same on purpose, the source of each translation, duplicates across files, modules
@@ -328,9 +334,21 @@ What the scripts and the hook do on your machine, and how to report a vulnerabil
 
 Fork → branch → change → PR. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`…). Areas that need help:
 - Real-world usage feedback, above all with the libraries not covered yet
-- More library examples (Solid, Qwik, Astro)
+- Support for a library the skill detects but does not cover yet (react-intl, vue-i18n, svelte-i18n, Lingui, Angular), or for a new one (Solid, Qwik, Astro): see below
 - Additional validation rules
 - README translations
+
+### Adding support for a library
+
+The skill is not meant to stay with two libraries. A library goes from "detected" to "supported" only after it ran on a real build, so a contribution brings both the code and the proof. It usually touches:
+
+- `scripts/detect-conventions.js`: the list of libraries and the patterns that recognize each one
+- `scripts/lib/formats/`: the message syntax the validator compares (ICU, i18next, or a new one)
+- `scripts/lib/adapters/`: how the code calls translations (a hook, a `t` function, a component), so the keys in use can be found
+- `tests/` and `tests/fixtures/`: a small fake project and tests that run with `npm test`
+- `references/create.md`, `migrate.md`, `patterns.md` and `examples.md`: the recipe and the examples, replacing the "Not tested" notes for that library
+
+In the pull request, say what was built and run, and what was not. The README marks a library as tested only for what was run (see [Tested with](#tested-with)).
 
 ## License
 

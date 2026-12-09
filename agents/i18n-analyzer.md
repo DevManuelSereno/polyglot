@@ -14,7 +14,7 @@ Analyze the i18n setup in this project. Report findings with confidence levels a
 
 2. **Find translation files**
    - Glob: `**/*.json`, `**/*.yaml`, `**/*.yml`, `**/*.po`, `**/*.properties`
-   - Directories: `locales`, `messages`, `i18n`, `lang`, `translations`, `public`
+   - Directories: `locales`, `messages`, `i18n`, `lang`, `translations`, `public/locales`, and the same under `src/`
    - Report: file paths, format, directory structure
 
 3. **Identify key conventions**
@@ -38,6 +38,7 @@ Analyze the i18n setup in this project. Report findings with confidence levels a
    - If no i18n detected → recommend **Create** mode
    - If i18n detected + user wants migrate strings → recommend **Migrate** mode
    - If i18n detected + user wants rename/refactor → recommend **Refactor** mode
+   - If i18n detected + user wants translations generated → recommend **Translate** mode
    - Report reasoning
 
 ## Output Format
@@ -45,11 +46,11 @@ Analyze the i18n setup in this project. Report findings with confidence levels a
 ```
 ## i18n Analysis Report
 
-**Recommended Mode**: [create|migrate|refactor]
+**Recommended Mode**: [create|migrate|refactor|translate]
 **Reason**: [why this mode]
 
 **Library**: [name] (confidence: High/Medium/Low)
-**Storage**: [local/remote/hybrid] (confidence: High/Medium/Low)
+**Storage**: [local/remote/unknown] (confidence: High/Medium/Low)
 **Translation files**: 
   - [path1]
   - [path2]

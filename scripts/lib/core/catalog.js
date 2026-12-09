@@ -11,7 +11,7 @@ function loadFile(file) {
   if (file.endsWith('.json')) return JSON.parse(content);
   if (file.endsWith('.yaml') || file.endsWith('.yml')) {
     try { return require('js-yaml').load(content); } catch (e) {
-      if (e.code === 'MODULE_NOT_FOUND') throw new Error('YAML parsing requires js-yaml (npm install js-yaml)');
+      if (e.code === 'MODULE_NOT_FOUND') throw new Error('YAML parsing requires js-yaml (run npm install js-yaml in the skill folder)');
       throw e;
     }
   }

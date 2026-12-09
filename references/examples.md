@@ -1,6 +1,6 @@
 # i18n Examples
 
-Before/after patterns for every library and common scenario.
+Before/after patterns for next-intl and react-i18next, the two libraries tested in this version, and for common scenarios. The two syntaxes differ (`{name}` in next-intl and ICU, `{{name}}` in react-i18next): each example says which one it shows.
 
 ## Library Setup Patterns
 
@@ -18,14 +18,18 @@ const { t } = useTranslation('namespace');
 <h1>{t('key')}</h1>
 ```
 
-### vue-i18n
+### Not tested in this version
+
+These libraries are detected, but the skill's guides and recipes for them were not run. The snippets are starting points: check them against the library's documentation, and tell the user they were not built or run here. A contribution that tests one on a real build can move it up (see "Adding support for a library" in the README).
+
+**vue-i18n**
 ```vue
 <template>
   <h1>{{ $t('namespace.key') }}</h1>
 </template>
 ```
 
-### react-intl
+**react-intl**
 ```tsx
 import { useIntl } from 'react-intl';
 const intl = useIntl();
@@ -54,8 +58,11 @@ const intl = useIntl();
 // After — RIGHT: whole sentence is one key
 <p>{t('greeting', { name: user.name })}</p>
 
-// Translation
+// Translation (next-intl, ICU)
 { "greeting": "Hello, {name}! Welcome back." }
+
+// Translation (react-i18next)
+{ "greeting": "Hello, {{name}}! Welcome back." }
 ```
 
 **Good/Bad:**
@@ -104,16 +111,19 @@ const intl = useIntl();
 // Before
 <p>Click <a href="/help">here</a> for help</p>
 
-// After (react-i18next)
-<p>{t('helpLink', { link: (chunks) => <a href="/help">{chunks}</a> })}</p>
+// After (next-intl)
+<p>{t.rich('helpLink', { link: (chunks) => <a href="/help">{chunks}</a> })}</p>
 
-// Translation
+// After (react-i18next)
+<p><Trans i18nKey="helpLink" components={{ link: <a href="/help" /> }} /></p>
+
+// Translation (the same in both)
 { "helpLink": "Click <link>here</link> for help" }
 ```
 
 **Good/Bad:**
 - **Bad**: `<p>{t('click')} <a>{t('here')}</a> {t('forHelp')}</p>` — sentence split into 3 keys
-- **Good**: `t('helpLink', { link })` — translator sees full sentence
+- **Good**: `t.rich('helpLink', { link })` (next-intl) or `<Trans>` (react-i18next) — translator sees full sentence
 
 ### Date/Number Formatting
 ```tsx
@@ -121,10 +131,12 @@ const intl = useIntl();
 <p>Created on {new Date().toLocaleDateString('en-US')}</p>
 <p>Price: ${price.toFixed(2)}</p>
 
-// After — RIGHT: use library formatter
+// After — RIGHT: use library formatter (next-intl, `useFormatter`; with react-i18next see patterns.md)
 <p>{t('createdDate', { date: formatter.dateTime(createdAt) })}</p>
 <p>{t('price', { amount: formatter.number(price, { style: 'currency', currency: 'USD' }) })}</p>
 ```
+
+With react-i18next, see [patterns.md](patterns.md#formatting-dates-numbers-currencies).
 
 **Good/Bad:**
 - **Bad**: `toLocaleDateString('en-US')` — hardcoded locale

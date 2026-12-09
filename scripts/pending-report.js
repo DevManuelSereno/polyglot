@@ -241,7 +241,7 @@ const report = [
   '## Instructions',
   '',
   `1. **Edit only the target files.** The \`${opt.source}\` file is the reference and does not change.`,
-  '2. **Only values change.** Do not rename, add or remove keys; keep the order, nesting and indentation.',
+  '2. **Only values change.** Do not rename or remove keys, and add only the plural forms listed as missing; keep the order, nesting and indentation.',
   `3. **Variables and syntax:** ${format.syntaxHint}.`,
   '4. **Do not translate** brand and product names, or the native names of languages.',
   '5. **Tone:** short, interface style; follow what is already translated in the same file.',

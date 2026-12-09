@@ -4,7 +4,7 @@ Detect the project's i18n stack and determine the appropriate mode.
 
 ## Detection Levels
 
-### Level 1: Fast Scan (~1s)
+### Level 1: Fast Scan
 
 Quick detection of basic stack information:
 
@@ -14,7 +14,7 @@ Quick detection of basic stack information:
 
 **Output**: Library, storage type, available locales
 
-### Level 2: Convention Detection (~3s)
+### Level 2: Convention Detection
 
 Deep analysis of existing patterns using `detect-conventions.js`:
 
@@ -61,7 +61,7 @@ Search for imports and config files:
 
 Search for translation files:
 
-- **Local files**: `*.json`, `*.yaml`, `*.yml`, `*.po`, `*.properties` inside `locales`, `messages`, `i18n`, `lang`, `translations`, `public/locales` (also under `src/`), in three layouts:
+- **Local files**: `*.json`, `*.yaml`, `*.yml`, `*.po`, `*.properties` inside `locales`, `messages`, `i18n`, `lang`, `translations`, `public/locales`, or under `src/` in `locales`, `messages`, `i18n/locales`, `i18n/messages`, `lang`, in three layouts:
   - `flat` — `messages/en.json`
   - `locale-dir` — `messages/en/common.json`
   - `module-dir` — `messages/orders/en.json`: a folder per module with a file per language. A folder above the module (a project name, `messages/shop/orders/en.json`) is ignored. Only Transloco documents it as its default (Angular, not supported yet); next-intl and i18next documents show `messages/en/orders.json`, and the project's own loader is what makes this one work. The module's name becomes the namespace the code uses, guessed from the code as in `locale-dir`: confirm it against the loader. If a folder is not named after its namespace, declare it with `module-namespaces` in the [conventions file](conventions.md)
@@ -168,6 +168,7 @@ After detection, determine the mode:
 | No i18n detected | **Create** | Follow create workflow |
 | i18n detected + user wants migrate strings | **Migrate** | Follow migrate workflow |
 | i18n detected + user wants rename/refactor keys | **Refactor** | Follow refactor workflow |
+| i18n detected + user wants translations generated | **Translate** | Follow [translate.md](translate.md) |
 | i18n detected + mode unclear | **Ask** | Clarify user intent |
 
 ---
@@ -186,9 +187,9 @@ If any detection step fails:
 ```
 ## Detection Results
 
-**Mode**: [create|migrate|refactor]
+**Mode**: [create|migrate|refactor|translate]
 **Library**: [name] (confidence: High/Medium/Low)
-**Storage**: [local/remote] (confidence: High/Medium/Low)
+**Storage**: [local/remote/unknown] (confidence: High/Medium/Low)
 
 **Detected Conventions**:
 - Namespace: [pattern] (confidence: High/Medium/Low)

@@ -5,10 +5,10 @@ CLI tool for auto-detecting i18n conventions in your project.
 ## Usage
 
 ```bash
-# Quick mode: Fast stack detection (~200 tokens, ~100ms)
+# Quick mode: Fast stack detection
 node ${CLAUDE_SKILL_DIR}/scripts/detect-conventions.js --quick
 
-# Deep mode: Full convention analysis (~2k tokens, ~1s)
+# Deep mode: Full convention analysis
 node ${CLAUDE_SKILL_DIR}/scripts/detect-conventions.js
 
 # Deep mode with verbose markdown output
@@ -21,7 +21,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/detect-conventions.js --target "src/app/[locale
 node ${CLAUDE_SKILL_DIR}/scripts/detect-conventions.js --files 20
 
 # Save output to file
-node ${CLAUDE_SKILL_DIR}/scripts/detect-conventions.js --output .claude/.polyglot-conventions.json
+node ${CLAUDE_SKILL_DIR}/scripts/detect-conventions.js --output detect.json
 ```
 
 ## Options
@@ -48,8 +48,6 @@ Runs automatically when the skill loads. Detects:
 - Storage type: `local` or `remote` (see below)
 - The conventions file (`.claude/polyglot-conventions.md`) and whether it skips discovery
 
-Output: ~200 tokens
-
 ### Deep Mode
 
 Runs during Phase 1, Step 3. Samples the target first — files that call the hook and files that receive a translator (column factories, schema factories) — then fills the sample with files spread across the project. Additionally detects:
@@ -67,9 +65,7 @@ Only the files that load the catalog at runtime (`getRequestConfig`, i18next bac
 | `local` | Translation files bundled from the repo | Validate them |
 | `remote` | Fetched at runtime | Local files, if any, are validated like any other |
 
-The conventions file overrides detection (`storage: local` or `storage: remote`).
-
-Output: ~2k tokens
+The conventions file overrides detection (`storage: local` or `storage: remote`). When nothing tells local from remote, the script reports `unknown`.
 
 ## Installation Paths
 
@@ -101,13 +97,9 @@ node scripts/detect-conventions.js --files 20
 ## Troubleshooting
 
 ### "No files with i18n usage found"
-- Ensure your project has components that use i18n hooks
-- Check if the script is running from the project root
-- Try increasing the file count: `--files 20`
-
-### "Only X files analyzed"
-- Increase the sample size: `--files 20`
-- The warning indicates low confidence in detection
+- The project has no i18n library and no file that uses one: the script exits 1 and the answer is Create mode
+- If the project does use i18n, check that the script runs from the project root
+- `--files` only sets how many files are sampled; it does not change this result
 
 ### Path Issues
 

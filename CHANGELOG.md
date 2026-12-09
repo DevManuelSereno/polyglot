@@ -7,6 +7,27 @@ Versions 1.x were pre-releases. 2.0.0 is the first complete public version for
 Next.js (next-intl) and React (react-i18next); the other libraries the skill
 detects are not covered yet (see the README).
 
+## 2.0.1 (2026-12-09)
+
+### Security
+
+* the skill pre-approves four of its own scripts (`detect-conventions.js`, `validate-keys.js`, `pending-report.js`, `find-hardcoded.js`) instead of every script in its folder. `seo-snapshot.js`, the one script that reaches the network, asks for permission, so a file or page that tries to steer the agent cannot send data out through it without you seeing the URL
+* `SECURITY.md` corrected against the code: the three state files the scripts write (the conventions file is written by the agent), the exact `git ls-files` arguments, what `tests/security.test.js` covers and what it does not, the paths read from arguments, the Stop hook preferring the copy of the script inside the project, a conventions file counting as confirmed, writes through a symbolic link, and a page that is large or built to be slow
+
+### Fixed
+
+* **translate:** `SKILL.md` and the pending report said never to add keys, while the report lists the plural forms a language needs (`_few`, `_many`) as missing. They now allow adding those and nothing else
+* **conventions:** the example files in `examples/conventions/` had their front matter inside a code fence, so a copy was ignored by the scripts; they can now be copied as they are
+* **detection:** the error for a YAML catalog without `js-yaml` says to install it in the skill folder
+
+### Documentation
+
+* the README, `references/` and `scripts/DETECT-CONVENTIONS.md` corrected against the code: the 12-point migrate checklist, the 1.x files, the Pages Router no longer listed as detected, installing `js-yaml` for YAML catalogs, copying over an existing install, what the tests check in the documents, the pending report reading JSON only, the real translation folders, the `unknown` storage value and the Translate mode in the analysis, the impact wording of refactor, and what the scripts read from a conventions file
+* `references/examples.md` and `references/create.md` say which library each snippet is for and which were not tested (a "Status" column in the Create table, a note on the vue-i18n and svelte-i18n snippets); the "Rich Text" example for react-i18next used the next-intl form and now uses `<Trans>`
+* the README says how to add support for another library
+* timings and token counts that were never measured are gone from `references/` and from the help of the scripts
+* the conventions example for a remote host is `next-intl-remote.md`, with the locales `en` and `pt-BR`; the Vue + Crowdin example is gone, since vue-i18n is not covered
+
 ## 2.0.0 (2026-12-09)
 
 ### Features
