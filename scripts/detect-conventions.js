@@ -536,7 +536,7 @@ function runDeepDetection() {
   const summary = summarizeTranslationFiles(entries);
   const conventions = readConventionsFile();
   if (i18nFiles.length && summary.locales.length === 0) warnings.push('i18n is used but no translation files were found locally');
-  if (conventions && conventions.fields['skip-discovery'] === 'true') warnings.push(`${CONVENTIONS_PATH} has skip-discovery: true — confirmation and /i18n-analyzer are not needed`);
+  if (conventions && conventions.fields['skip-discovery'] === 'true') warnings.push(`${CONVENTIONS_PATH} has skip-discovery: true — confirmation and the analysis subagent are not needed`);
 
   if (usesExtraction(sourceFiles)) warnings.push(EXTRACTED_NOTE);
 

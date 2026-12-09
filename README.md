@@ -207,7 +207,7 @@ polyglot/
 │   ├── scripts.md           # Exit codes of the scripts and the files they write
 │   └── examples.md          # Before/after for every library
 ├── agents/
-│   └── i18n-analyzer.md     # Deep analysis subagent
+│   └── i18n-analyzer.md     # Instructions for the analysis subagent
 ├── scripts/
 │   ├── DETECT-CONVENTIONS.md # CLI guide for detect-conventions.js
 │   ├── validate-keys.js     # Validates translation files and key usage in code
@@ -257,7 +257,7 @@ The same tests run on GitHub Actions on every push, on Linux and Windows. The in
 
 | Scenario | Action |
 |----------|--------|
-| Detection fails | Auto-invokes `/i18n-analyzer` subagent |
+| Detection fails | Delegates the analysis to a read-only subagent |
 | Pattern unclear | Asks before proceeding |
 | Validation fails | Fixes errors, re-validates |
 | Refactor impact too high | Warns user, suggests manual approach |
@@ -294,7 +294,7 @@ Built on the [Agent Skills](https://agentskills.io) open standard. The scripts a
 
 **"No translation files found"** — Tell the skill where they are: *"Translation files are in src/i18n/locales/"*
 
-**"Cannot detect i18n library"** — Run `/i18n-analyzer` or tell the skill: *"We use react-i18next with JSON files in locales/"*
+**"Cannot detect i18n library"** — Ask the skill to analyze the project (it delegates to a read-only subagent) or tell it: *"We use react-i18next with JSON files in locales/"*
 
 **Validation fails** — The skill proposes a fix for missing keys. If it can't, it reports exactly which keys are missing in which files.
 

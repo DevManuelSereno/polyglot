@@ -32,7 +32,7 @@ Load manual conventions from `.claude/polyglot-conventions.md` if exists.
 
 **Priority**: User overrides > Detected conventions > Defaults
 
-A conventions file means the conventions are already confirmed: no confirmation round-trip and no `/i18n-analyzer`.
+A conventions file means the conventions are already confirmed: no confirmation round-trip and no analysis subagent.
 
 ---
 

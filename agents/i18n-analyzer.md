@@ -1,13 +1,6 @@
----
-name: i18n-analyzer
-description: Deep analysis of i18n patterns in a codebase. Auto-invoked when detection fails.
-context: fork
-agent: Explore
-allowed-tools:
-  - Read
-  - Grep
-  - Glob
----
+# i18n analysis
+
+Instructions for a read-only subagent (Read, Grep, Glob). `SKILL.md` passes them in the prompt when detection fails or confidence is low; this folder is not registered as an agent.
 
 Analyze the i18n setup in this project. Report findings with confidence levels and recommend a mode.
 

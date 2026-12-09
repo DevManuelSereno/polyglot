@@ -195,7 +195,7 @@ Analyzes leaf keys in translation files to determine casing convention.
 | **Medium** | 60-79% match | Review before using |
 | **Low** | <60% match or insufficient data | Ask user for clarification |
 
-**Note**: Without a conventions file, the skill asks for validation before applying detected conventions, regardless of confidence level. A conventions file counts as confirmed conventions: no question, no `/i18n-analyzer`.
+**Note**: Without a conventions file, the skill asks for validation before applying detected conventions, regardless of confidence level. A conventions file counts as confirmed conventions: no question, no analysis subagent.
 
 ---
 

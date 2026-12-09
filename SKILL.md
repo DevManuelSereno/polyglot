@@ -109,7 +109,7 @@ Load this skill at the start of every target (each module, page or batch), not o
 - The Project Context above reports it (`conventions`). The file is `.claude/polyglot-conventions.md`.
 - If it exists, its conventions are **already confirmed**:
   - Load them; they override anything detected
-  - Do **not** ask for confirmation and do **not** invoke `/i18n-analyzer`
+  - Do **not** ask for confirmation and do **not** run the analysis subagent
   - With `skip-discovery: true`, skip Steps 2-4 and go to Phase 2
   - Without it, run Step 3 on the target only, to read its local patterns
 - If it does not exist, proceed to Step 2
@@ -128,7 +128,7 @@ Load this skill at the start of every target (each module, page or batch), not o
 - Show detected conventions and ask: "Do these conventions match your project? [Y/n/edit]"
 - Offer to save `.claude/polyglot-conventions.md` so future runs skip this step
 
-Low confidence and no conventions file → invoke `/i18n-analyzer`. If you already gathered the context in this session, present it instead of re-running the analysis.
+Low confidence and no conventions file → delegate the analysis to a read-only subagent (Read, Grep, Glob), passing it the instructions of [agents/i18n-analyzer.md](agents/i18n-analyzer.md) in the prompt. If you already gathered the context in this session, present it instead of re-running the analysis.
 
 **Storage types** (from detection or the conventions file):
 - `local` — translation files live in the repo; edit them
@@ -285,7 +285,7 @@ Batch by section. Ask scope. One batch at a time.
 
 | Scenario | Action |
 |----------|--------|
-| Detection fails | Auto-invoke `/i18n-analyzer` |
+| Detection fails | Delegate the analysis of `agents/i18n-analyzer.md` to a read-only subagent |
 | A text does not translate | Follow [troubleshooting.md](references/troubleshooting.md) in order |
 | Pattern unclear | Ask before proceeding |
 | Validation fails | Fix, re-validate |
@@ -310,7 +310,7 @@ Batch by section. Ask scope. One batch at a time.
 - [refactor.md](references/refactor.md) — Safe refactoring with impact analysis
 - [patterns.md](references/patterns.md) — Interpolation, pluralization, Good/Bad
 - [examples.md](references/examples.md) — Before/after for every library
-- [agents/i18n-analyzer.md](agents/i18n-analyzer.md) — Deep analysis subagent
+- [agents/i18n-analyzer.md](agents/i18n-analyzer.md) — Instructions for the analysis subagent
 - [scripts/pending-report.js](scripts/pending-report.js) — Pending translations report
 - [scripts/validate-keys.js](scripts/validate-keys.js) — Key validation
 - [scripts/detect-conventions.js](scripts/detect-conventions.js) — Convention detection
