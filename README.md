@@ -308,7 +308,7 @@ Built on the [Agent Skills](https://agentskills.io) open standard. The scripts a
 
 Full history in [CHANGELOG.md](CHANGELOG.md).
 
-### 2.0.0 — first complete public version (unreleased)
+### 2.0.0 — first complete public version (2026-12-09)
 - **Supported:** Next.js (next-intl v4) and React (react-i18next), with real builds behind them; the other libraries are detected, not covered
 - **Validation:** tags and links, empty values and wrong types, a baseline for a project that already fails, a list of texts that stay the same on purpose, the source of each translation, duplicates across files, modules
 - **Migrate and translate:** `find-hardcoded.js`, a checklist for text outside JSX and for the impact beyond the file, one language at a time, a checklist for a new language

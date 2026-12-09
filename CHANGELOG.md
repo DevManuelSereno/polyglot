@@ -7,7 +7,7 @@ Versions 1.x were pre-releases. 2.0.0 is the first complete public version for
 Next.js (next-intl) and React (react-i18next); the other libraries the skill
 detects are not covered yet (see the README).
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-09)
 
 ### Features
 
