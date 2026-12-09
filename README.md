@@ -356,8 +356,7 @@ MIT
 
 ## Author
 
-Built by [Manuel Sereno](https://manuelsereno.vercel.app)
+Built by [Manuel Sereno](https://www.manuelsereno.dev.br)
 
-- **Website**: [manuelsereno.vercel.app](https://manuelsereno.vercel.app)
+- **Website**: [manuelsereno.dev.br](https://www.manuelsereno.dev.br)
 - **GitHub**: [DevManuelSereno](https://github.com/DevManuelSereno)
-- **Buy me a coffee**: [buymeacoffee.com/nelsereno](https://buymeacoffee.com/nelsereno)
