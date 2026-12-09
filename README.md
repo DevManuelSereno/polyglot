@@ -1,6 +1,8 @@
 # polyglot
 
 [![CI](https://github.com/DevManuelSereno/polyglot/actions/workflows/ci.yml/badge.svg)](https://github.com/DevManuelSereno/polyglot/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/DevManuelSereno/polyglot)](https://github.com/DevManuelSereno/polyglot/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 > One skill for the i18n journey of a Next.js or React app — from zero to fully localized.
 
