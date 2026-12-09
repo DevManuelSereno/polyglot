@@ -284,7 +284,7 @@ The hook runs it with `--hook` (changed files only, errors only, exit 2 to block
 
 **Hook path**: hooks get no `CLAUDE_SKILL_DIR`, so the `Stop` hook looks for the skill in the project's `.claude/skills/polyglot` and then in `~/.claude/skills/polyglot`. Installed anywhere else, or under another folder name, the hook does not find it.
 
-**Permissions**: the skill pre-approves only reading, editing and `node` scripts. `npm install`, `git mv`, formatters and builds ask for permission, as they should.
+**Permissions**: the skill pre-approves only reading, editing and running its own `node` scripts. `npm install`, `git mv`, formatters and builds ask for permission, as they should.
 
 Built on the [Agent Skills](https://agentskills.io) open standard. The scripts are plain Node.js.
 
